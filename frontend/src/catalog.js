@@ -4,6 +4,7 @@ import { LANGS, T } from "./i18n.js";
 import { all, SLUGS } from "./api.js";
 import { catalogCopy, getAgent } from "./catalog-data.js";
 import { agentMark } from "./catalog-cards.js";
+import { categoryLabel as labelCategory } from "./catalog-categories.js";
 import "./glass-nav.js";
 const root = document.querySelector("#directory"),
   url = new URL(location.href);
@@ -30,18 +31,7 @@ try {
   lang = localStorage.getItem("keme-lang") || lang;
 } catch {}
 if (!LANGS.includes(lang)) lang = "ru";
-const categoryNames = {
-  operations: ["Операции", "Операциялар", "Operations"],
-  hr: ["HR и найм", "HR және жалдау", "HR & hiring"],
-  analytics: ["Аналитика", "Аналитика", "Analytics"],
-  documents: ["Документы", "Құжаттар", "Documents"],
-  customer_support: ["Поддержка", "Қолдау", "Support"],
-  marketing: ["Маркетинг", "Маркетинг", "Marketing"],
-  finance: ["Финансы", "Қаржы", "Finance"],
-  sales: ["Продажи", "Сатылым", "Sales"],
-  productivity: ["Продуктивность", "Өнімділік", "Productivity"],
-};
-const categoryLabel = (key) => categoryNames[key]?.[LANGS.indexOf(lang)] || key;
+const categoryLabel = (key) => labelCategory(key, lang);
 const purchaseLabel = () => text("Купить", "Сатып алу", "Buy");
 const agentPrice = (row) => row.price_minor == null ? "" : e(formatPrice(row.price_minor, lang));
 const uiId = (slug) => Object.keys(SLUGS).find((id) => SLUGS[id] === slug);

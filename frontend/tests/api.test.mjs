@@ -14,6 +14,21 @@ const valid = () => ({
   },
   profile: { role: "business" },
 });
+
+test("agent application submits the same category key used by the catalog", async () => {
+  api.saveSession(valid());
+  const submission = { agentName: "Sales assistant", task: "Summarize leads", languages: ["ru"] };
+  const categories = [];
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/agent-submissions");
+    assert.equal(options.method, "POST");
+    categories.push(JSON.parse(options.body).category);
+    return Response.json({ status: "pending" }, { status: 201 });
+  };
+  assert.equal((await api.submitDeveloperApplication({ ...submission, category: "customer_support" })).ok, true);
+  assert.equal((await api.submitDeveloperApplication(submission)).ok, true);
+  assert.deepEqual(categories, ["customer_support", "other"]);
+});
 test("agent execution is not retried on 401, 429 or network failure", async () => {
   for (const status of [401, 429, 504]) {
     api.saveSession(valid());

@@ -175,7 +175,7 @@ export async function submitDraft(kind, data) {
         method: "POST",
         body: {
           name: data.agentName,
-          category: "other",
+          category: data.category ?? "other",
           description: `${data.task}\n${data.capabilities}\nКоманда: ${data.name}\nКонтакт: ${data.contact}\nЗапуск: ${data.launch}\nЯзыки: ${data.languages.join(", ")}`,
         },
       });

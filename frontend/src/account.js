@@ -12,6 +12,7 @@ import { startGoogleLogin, finishGoogleLogin } from "./google-auth.js";
 import { goHomeAfterAuth } from "./auth-navigation.js";
 import { agentLink, renderConnectionHistory, renderIntegrationScreen } from "./integrations.js";
 import { formatPrice } from "./price.js";
+import { categories, categoryLabel } from "./catalog-categories.js";
 import { findAgent, isAnalyticsAgent } from "./analytics-agent.js";
 import "./glass-nav.js";
 const root = document.querySelector("#workspace"),
@@ -269,7 +270,16 @@ async function showRuns() {
 }
 async function publicationView() {
   const rows = await all("/agent-submissions");
-  root.innerHTML = `<div class="work-grid">${panel("Добавить своего агента", '<p class="muted">Опишите агента и отправьте заявку на публикацию в каталоге. Статус появится в разделе «Мои заявки».</p><form id="submission" class="work-form"><label>Название<input name="name" required maxlength="160"></label><label>Категория<input name="category" required maxlength="80"></label><label>Описание и ограничения<textarea name="description" required maxlength="10000"></textarea></label><label>Репозиторий HTTPS<input name="repository_url" type="url" placeholder="https://github.com/…"></label><button class="btn btn--primary">Отправить</button></form>')}${panel("Мои заявки", rows.map((r) => `<div class="work-item"><h3>${e(r.name)}</h3><p>${e(status(r.status))}</p><p>${e(r.review_note || "")}</p></div>`).join("") || "<p>Заявок пока нет.</p>")}</div>`;
+  const options = categories.map((key) => `<option value="${key}">${e(categoryLabel(key, "ru"))}</option>`).join("");
+  const form = `<p class="muted">Опишите агента и отправьте заявку на публикацию в каталоге. Статус появится в разделе «Мои заявки».</p>
+    <form id="submission" class="work-form">
+      <label>Название<input name="name" required maxlength="160"></label>
+      <label>Категория<select name="category" required><option value="" disabled selected>Выберите категорию</option>${options}</select></label>
+      <label>Описание и ограничения<textarea name="description" required maxlength="10000"></textarea></label>
+      <label>Репозиторий HTTPS<input name="repository_url" type="url" placeholder="https://github.com/…"></label>
+      <button class="btn btn--primary">Отправить</button>
+    </form>`;
+  root.innerHTML = `<div class="work-grid">${panel("Добавить своего агента", form)}${panel("Мои заявки", rows.map((r) => `<div class="work-item"><h3>${e(r.name)}</h3><p>${e(status(r.status))}</p><p>${e(r.review_note || "")}</p></div>`).join("") || "<p>Заявок пока нет.</p>")}</div>`;
 }
 async function adminView() {
   const [connects, submissions] = await Promise.all([

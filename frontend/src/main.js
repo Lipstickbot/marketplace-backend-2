@@ -7,6 +7,7 @@ import { setupSmoothScroll, pauseScroll, splitHeading, setupPrism, onScrollPrism
 import './glass-nav.js';
 import { submitDeveloperApplication, submitConnectionRequest, session, request, saveSession } from './api.js';
 import { consumeAuthAgent, consumePublicationIntent } from './auth-navigation.js';
+import { categories, categoryLabel } from './catalog-categories.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -322,6 +323,11 @@ let openForm = null;
 let lastFocus = null;
 
 function renderSelects() {
+  const category = $('#categorySelect');
+  const selectedCategory = category.value;
+  category.innerHTML = `<option value="" disabled selected>${esc(t('f.chooseCategory'))}</option>`
+    + categories.map((key) => `<option value="${key}">${esc(categoryLabel(key, lang))}</option>`).join('');
+  category.value = selectedCategory;
   const launch = $('#launchSelect');
   const lv = launch.value || 'widget';
   launch.innerHTML = Object.entries(t('f.launchOpts')).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
@@ -422,7 +428,7 @@ async function handleSubmit(e) {
     /** @type {import('./api.js').DeveloperApplication} */
     const data = {
       name: fd.get('name').trim(), contact: fd.get('contact').trim(), agentName: fd.get('agentName').trim(),
-      task: fd.get('task').trim(), capabilities: (fd.get('capabilities') || '').trim(),
+      category: fd.get('category'), task: fd.get('task').trim(), capabilities: (fd.get('capabilities') || '').trim(),
       launch: fd.get('launch'), languages: fd.getAll('languages'), locale: lang,
     };
     res = await submitDeveloperApplication(data);
