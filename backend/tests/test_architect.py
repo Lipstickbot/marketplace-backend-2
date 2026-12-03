@@ -88,6 +88,7 @@ def test_missing_key_and_unavailable_model_preserve_pending_submission(platform)
 
 def test_text_execution_enforces_business_access_and_records_gemini_usage(platform):
     client, remote, calls, _, _ = platform
+    remote.app_metadata["a"] = {"keme_subscription": {"plan": "pro", "expires_at": "2099-01-01T00:00:00+00:00"}}
     remote.records["agents"][0].update(slug=architect.SLUG, engine_slug=architect.SLUG, accepted_file_purposes=[])
     request = {"message": "Review this requirement.", "language": "en",
                "history": [{"role": "assistant", "content": "Send the requirement."}]}

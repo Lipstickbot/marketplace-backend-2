@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from .config import Settings
 from .errors import APIError, unauthorized
 from .models import AuthUser, Principal, Profile, Session, SessionResponse
+from .subscriptions import subscription
 
 
 class SupabaseGateway:
@@ -126,9 +127,11 @@ class SupabaseGateway:
                 raise ValueError
         except (ValidationError, ValueError):
             raise APIError(502, "supabase_contract_error", "Некорректный профиль пользователя.") from None
+        plan, expires = subscription(user.app_metadata)
         return Principal(user_id=user.id, email=user.email, role=profile.role,
                          company_id=user.id if profile.role == "business" else None,
-                         display_name=profile.display_name, company_name=profile.company_name)
+                         display_name=profile.display_name, company_name=profile.company_name,
+                         subscription_plan=plan, subscription_expires_at=expires)
 
     async def session_response(self, data) -> SessionResponse:
         try:

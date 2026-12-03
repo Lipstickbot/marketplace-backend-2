@@ -17,7 +17,8 @@ from .execution import Engine, Store, run_agent
 from .file_service import owner_filters
 from .marketplace import Business, Client, Token, catalog_agent, one, validated
 from .marketplace_models import Agent
-from .models import InputModel, Principal, Profile
+from .models import AuthUser, InputModel, Principal, Profile
+from .subscriptions import key_days, require_agent, subscription
 
 router = APIRouter(tags=["Application integrations"])
 TABLE = "/rest/v1/agent_integrations"
@@ -30,7 +31,7 @@ class IntegrationCreate(InputModel):
     task: str = Field(default="", max_length=2000)
     language: Literal["auto", "ru", "kk", "en"] = "auto"
     file_ids: list[UUID] = Field(default_factory=list, max_length=10)
-    expires_in_days: int = Field(default=90, ge=1, le=365)
+    expires_in_days: int = Field(default=30, ge=1, le=365)
 
     @field_validator("file_ids")
     @classmethod
@@ -79,6 +80,8 @@ async def integrations(user: Business, store: Store, agent_id: UUID | None = Non
 async def create_integration(body: IntegrationCreate, user: Business, token: Token, client: Client, store: Store, request: Request):
     request.app.state.auth_limiter.check("integration-create:" + str(user.user_id))
     agent = await catalog_agent(client, body.agent_slug, token=token)
+    require_agent(user, agent)
+    key_days(user, body.expires_in_days)
     if not agent.engine_slug:
         raise APIError(422, "agent_not_executable", "У агента нет исполнителя.")
     await approval(client, token, user, agent)
@@ -141,8 +144,13 @@ async def integration_context(request: Request, store: Store, authorization: Ann
     profile = validated(Profile, profile_rows[0])
     if profile.id != config.user_id or profile.role != "business" or config.company_id != config.user_id:
         raise APIError(403, "integration_scope", "Доступ владельца изменился.")
+    auth_user = validated(AuthUser, await store.request("GET", f"/auth/v1/admin/users/{config.user_id}"))
+    if auth_user.id != config.user_id:
+        raise APIError(403, "integration_scope", "Доступ владельца изменился.")
+    plan, expires = subscription(auth_user.app_metadata)
     user = Principal(user_id=profile.id, company_id=config.company_id, role="business", email=None,
-                     display_name=profile.display_name, company_name=profile.company_name)
+                     display_name=profile.display_name, company_name=profile.company_name,
+                     subscription_plan=plan, subscription_expires_at=expires)
     return config, user
 
 

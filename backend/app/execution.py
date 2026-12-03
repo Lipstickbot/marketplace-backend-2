@@ -16,6 +16,7 @@ from .file_service import FileService
 from .marketplace import Business, Client, Limit, Offset, Token, catalog_agent, one, page, validated
 from .marketplace_models import ConnectRequest, Page, Purpose
 from .runtime_store import RuntimeStore
+from .subscriptions import require_agent
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -63,6 +64,7 @@ async def analytics_health():
 async def run_agent(slug: Annotated[str, Path(pattern=r"^[a-z][a-z0-9-]{0,79}$")], body: RunInput,
                     user: Business, token: Token, client: Client, engine: Engine, store: Store, request: Request):
     agent = await catalog_agent(client, slug, token=token)
+    require_agent(user, agent)
     if not agent.engine_slug:
         raise APIError(422, "agent_not_executable", "У агента нет подключённого исполнителя.")
     local_analytics = agent.slug in ANALYTICS_SLUGS and agent.engine_slug == agent.slug

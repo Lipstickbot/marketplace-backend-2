@@ -20,6 +20,10 @@ class IntegrationFake(RuntimeFake):
         self.keys = []
 
     def __call__(self, request):
+        if request.url.path.startswith('/auth/v1/admin/users/'):
+            assert request.headers['apikey'] == 'sb_secret_test'
+            return httpx.Response(200, json={"id": request.url.path.rsplit('/', 1)[-1],
+                                            "app_metadata": self.app_metadata.get("a", {})})
         if request.url.path == '/rest/v1/agent_integrations':
             self.requests.append(request)
             assert request.headers['apikey'] == 'sb_secret_test'

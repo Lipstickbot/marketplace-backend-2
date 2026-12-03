@@ -15,6 +15,7 @@ from .marketplace_models import (Agent, AgentCreate, AgentPatch, AgentStatus, Co
                                  Page, Review, ReviewStatus, Submission, SubmissionCreate, SubmissionReview)
 from .models import Principal
 from .supabase import SupabaseGateway
+from .subscriptions import require_agent
 
 router = APIRouter()
 Client = Annotated[SupabaseGateway, Depends(gateway)]
@@ -116,6 +117,7 @@ async def connect_request(request_id: UUID, user: Business, token: Token, client
 @router.post("/connect-requests", response_model=ConnectRequest, status_code=201, tags=["Business"])
 async def create_connect_request(body: ConnectCreate, user: Business, token: Token, client: Client):
     agent = await one(client, "agents", Agent, token=token, filters={"id": f"eq.{body.agent_id}", "status": "eq.published"})
+    require_agent(user, agent)
     if agent.price_minor is not None:
         raise APIError(402, "purchase_required", "Чтобы подключить этого агента, оформите покупку.")
     rows = await client.request("POST", "/rest/v1/connect_requests", token=token, operation="marketplace", representation=True,

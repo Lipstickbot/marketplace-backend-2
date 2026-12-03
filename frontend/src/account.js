@@ -13,6 +13,8 @@ import { goHomeAfterAuth } from "./auth-navigation.js";
 import { agentLink, renderConnectionHistory, renderIntegrationScreen } from "./integrations.js";
 import { formatPrice } from "./price.js";
 import { categories, categoryLabel } from "./catalog-categories.js";
+import { canUseAgent, currentPlan, openPlanPicker } from "./subscriptions.js";
+import "./subscriptions.css";
 import { findAgent, isAnalyticsAgent } from "./analytics-agent.js";
 import "./glass-nav.js";
 const root = document.querySelector("#workspace"),
@@ -172,6 +174,12 @@ function renderBusinessRoute() {
       && connections.some((c) => c.agent_id === a.id && c.status === "approved"));
     const agent = findAgent(accessible, url.searchParams.get("agent"));
     if (openingRun && agent) {
+      if (!canUseAgent(agent)) {
+        workspaceTitle.textContent = "Подписка";
+        root.innerHTML = '<section class="work-panel"><p>Выберите тариф для запуска этого агента.</p><button class="btn btn--primary" type="button" data-open-plans>Выбрать подписку</button></section>';
+        void openPlanPicker();
+        return;
+      }
       workspaceTitle.textContent = agent.name;
       document.title = `Запуск ${agent.name} — Keme AI`;
       renderAgentRun(agent);
@@ -207,12 +215,14 @@ function renderBusiness(chosen = new URLSearchParams(location.search).get("agent
     price.hidden = !paid;
     price.textContent = paid ? formatPrice(selected.price_minor) : "";
     connect.querySelector("[data-connection-task]").hidden = paid || connected;
-    connect.querySelector("button").textContent = connected ? "Открыть агента" : paid ? "Купить картой" : "Подключить агента";
+    connect.querySelector("button").textContent = selected && !canUseAgent(selected)
+      ? "Выбрать подписку" : connected ? "Открыть агента" : paid ? "Купить картой" : "Подключить агента";
   };
   connect.elements.agent_id.addEventListener("change", sync);
   sync();
 
   const grid = root.querySelector(".work-grid");
+  grid.insertAdjacentHTML("afterbegin", `<section class="work-panel wide"><div class="work-row"><span>Ваш тариф · ${{ free: "Free", plus: "Plus", pro: "Pro" }[currentPlan()]}</span><button type="button" class="btn btn--secondary" data-open-plans>Подписки</button></div></section>`);
   renderConnectionHistory(grid, agents, connections, status);
   grid.insertAdjacentHTML("beforeend", `<details class="work-panel wide workspace-details" id="run-history"><summary>История запусков</summary><div id="runs" aria-live="polite"></div></details>`);
   const history = grid.querySelector("#run-history");
@@ -354,6 +364,7 @@ async function render() {
     [agents, connections, files] = data.rows;
     businessDataOwner = me.user_id;
     renderBusinessRoute();
+    if (new URL(location.href).searchParams.get("plans") === "1") void openPlanPicker();
   } else {
     if (me.role === "admin") await adminView();
     else await publicationView();
@@ -384,6 +395,10 @@ window.addEventListener("popstate", () => {
 root.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.hasAttribute("data-open-plans")) {
+    void openPlanPicker();
+    return;
+  }
   if (button.id === "google-login") {
     button.disabled = true;
     tell("Открываем Google…");
@@ -457,6 +472,10 @@ root.addEventListener("submit", async (event) => {
         : "Ожидаем подтверждения PayLink. Проверьте статус ещё раз через несколько секунд.";
     } else if (form.id === "connect") {
       const selected = agents.find((agent) => agent.id === value.agent_id);
+      if (selected && !canUseAgent(selected)) {
+        void openPlanPicker();
+        return;
+      }
       if (selected && connections.some((c) => c.agent_id === selected.id && c.status === "approved")) {
         location.assign("/account/?view=integration&agent=" + encodeURIComponent(selected.slug));
         return;
@@ -540,6 +559,7 @@ root.addEventListener("submit", async (event) => {
       await render();
     }
   } catch (error) {
+    if (error.code?.startsWith("subscription_")) void openPlanPicker();
     if (form.id === "run" && !form.isConnected) return;
     if (form.id === "auth" && error.code === "email_not_confirmed") {
       openConfirmation(value.email);

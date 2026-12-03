@@ -19,6 +19,7 @@ URL = f"/api/agents/{SLUG}/run"
 @pytest.fixture
 def analytics(environment):
     client, remote, engine = environment
+    remote.app_metadata["a"] = {"keme_subscription": {"plan": "plus", "expires_at": "2099-01-01T00:00:00+00:00"}}
     remote.records["agents"][0].update(slug=SLUG, engine_slug=SLUG, accepted_file_purposes=[])
     return client, remote, engine
 
@@ -55,6 +56,7 @@ def test_analytics_text_only_and_requires_access(analytics):
 
 def test_archived_placeholder_leaves_one_card_and_preserves_legacy_url_and_key(integration_environment):
     client, remote, engine = integration_environment
+    remote.app_metadata["a"] = {"keme_subscription": {"plan": "plus", "expires_at": "2099-01-01T00:00:00+00:00"}}
     legacy = remote.records["agents"][0]
     legacy.update(slug=LEGACY_SLUG, engine_slug=LEGACY_SLUG, name="Бизнес-аналитик")
     created = client.post("/api/integrations", headers=auth(),

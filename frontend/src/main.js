@@ -551,6 +551,12 @@ if (session()) request('/auth/me').then(profile => {
   const current = session();
   if (current && (!current.profile?.user_id || current.profile.user_id === profile.user_id)) saveSession({ ...current, profile });
   updateAccountLink();
+  try {
+    if (sessionStorage.getItem("keme-open-plans") === "1") {
+      sessionStorage.removeItem("keme-open-plans");
+      location.assign("/account/?plans=1");
+    }
+  } catch {}
 }).catch(() => updateAccountLink());
 const requestedAgent = arrival.searchParams.get('connect');
 if (AGENT_IDS.includes(requestedAgent)) {

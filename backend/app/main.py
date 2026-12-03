@@ -28,6 +28,7 @@ from .runtime_store import RuntimeStore
 from .body_limit import BodySizeLimit
 from .integrations import router as integrations_router
 from .payments import router as payments_router
+from .subscription_routes import router as subscription_router
 
 
 class AuthRateLimiter:
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     app.include_router(execution_router)
     app.include_router(integrations_router)
     app.include_router(payments_router)
+    app.include_router(subscription_router)
     app.add_middleware(BodySizeLimit)
     app.state.auth_limiter = AuthRateLimiter(settings.auth_requests_per_minute)
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),

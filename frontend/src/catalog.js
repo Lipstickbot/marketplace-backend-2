@@ -1,5 +1,6 @@
-import { formatPrice } from "./price.js";
 import { findAgent } from "./analytics-agent.js";
+import { canUseAgent, requiredPlan, openPlanPicker } from "./subscriptions.js";
+import "./subscriptions.css";
 import { LANGS, T } from "./i18n.js";
 import { all, SLUGS } from "./api.js";
 import { catalogCopy, getAgent } from "./catalog-data.js";
@@ -32,8 +33,9 @@ try {
 } catch {}
 if (!LANGS.includes(lang)) lang = "ru";
 const categoryLabel = (key) => labelCategory(key, lang);
-const purchaseLabel = () => text("Купить", "Сатып алу", "Buy");
-const agentPrice = (row) => row.price_minor == null ? "" : e(formatPrice(row.price_minor, lang));
+const connectionLabel = (row) => requiredPlan(row) === "free"
+  ? text("Подключить", "Қосу", "Connect")
+  : text("Выбрать подписку", "Жазылымды таңдау", "Choose a plan");
 const uiId = (slug) => Object.keys(SLUGS).find((id) => SLUGS[id] === slug);
 const text = (ru, kk, en) => ({ ru, kk, en })[lang];
 function display(row) {
@@ -54,13 +56,13 @@ function profileUrl(row) {
 }
 function badge(row) {
   if (row.status === "coming_soon") return text("Скоро", "Жақында", "Coming soon");
-  return uiId(row.engine_slug)
+  return requiredPlan(row) !== "free" ? requiredPlan(row) === "plus" ? "Plus" : "Pro" : uiId(row.engine_slug)
     ? text("Демо · mock", "Демо · mock", "Demo · mock")
     : text("Доступен", "Қолжетімді", "Available");
 }
 function card(row) {
   const a = display(row);
-  return `<article class="acard directory-card"><div class="acard__top">${agentMark(a.id)}<span class="pill">${badge(row)}</span></div><p class="acard__cat">${e(a.category)}</p><h3><a href="${profileUrl(row)}">${e(a.name)}</a></h3><p class="acard__task">${e(a.task)}</p><div class="directory-card__foot"><a class="link" href="${profileUrl(row)}">${e(catalogCopy(lang).profile)}</a>${row.status === "published" ? `<a class="link" href="/account/?agent=${encodeURIComponent(row.slug)}&intent=connect">${agentPrice(row) ? `${purchaseLabel()} · ${agentPrice(row)}` : text("Подключить", "Қосу", "Connect")} →</a>` : ""}</div></article>`;
+  return `<article class="acard directory-card"><div class="acard__top">${agentMark(a.id)}<span class="pill">${badge(row)}</span></div><p class="acard__cat">${e(a.category)}</p><h3><a href="${profileUrl(row)}">${e(a.name)}</a></h3><p class="acard__task">${e(a.task)}</p><div class="directory-card__foot"><a class="link" href="${profileUrl(row)}">${e(catalogCopy(lang).profile)}</a>${row.status === "published" ? `<a class="link" href="/account/?agent=${encodeURIComponent(row.slug)}&intent=connect">${connectionLabel(row)} →</a>` : ""}</div></article>`;
 }
 function results() {
   const matches = rows.filter((row) => {
@@ -103,7 +105,7 @@ function render() {
       return;
     }
     const a = display(row);
-    root.innerHTML = `<a class="link directory-back" href="/catalog/">${e(catalogCopy(lang).back)}</a><div class="profile-grid"><section class="profile-intro"><div class="profile-identity">${agentMark(a.id)}<span class="pill">${badge(row)}</span></div><h1 class="display">${e(a.name)}</h1><p class="lead">${e(a.task)}</p><ul class="acard__does">${a.features.map((f) => `<li>${e(f)}</li>`).join("")}</ul>${row.status === "published" ? `<a class="btn btn--primary" href="/account/?agent=${encodeURIComponent(row.slug)}&intent=connect">${agentPrice(row) ? `${purchaseLabel()} · ${agentPrice(row)}` : text("Подключить под свою задачу", "Өз міндетіме қосу", "Connect for my task")}</a>` : `<p>${text("Подключение появится позже.", "Қосылу кейінірек қолжетімді болады.", "Connection will be available later.")}</p>`}</section><section class="profile-example"><h2 class="h2">${e(catalogCopy(lang).sample)}</h2><p>${e(a.input || a.task)}</p><p>${e(a.output || "")}</p><p class="note">${row.status === "published" && uiId(row.engine_slug) ? text("Демонстрационный режим. Войдите в кабинет, чтобы подключить агента.", "Демо режимі. Агентті қосу үшін жеке кабинетке кіріңіз.", "Demo mode. Sign in to your workspace to connect this agent.") : badge(row)}</p></section></div>`;
+    root.innerHTML = `<a class="link directory-back" href="/catalog/">${e(catalogCopy(lang).back)}</a><div class="profile-grid"><section class="profile-intro"><div class="profile-identity">${agentMark(a.id)}<span class="pill">${badge(row)}</span></div><h1 class="display">${e(a.name)}</h1><p class="lead">${e(a.task)}</p><ul class="acard__does">${a.features.map((f) => `<li>${e(f)}</li>`).join("")}</ul>${row.status === "published" ? `<a class="btn btn--primary" href="/account/?agent=${encodeURIComponent(row.slug)}&intent=connect">${connectionLabel(row)}</a>` : `<p>${text("Подключение появится позже.", "Қосылу кейінірек қолжетімді болады.", "Connection will be available later.")}</p>`}</section><section class="profile-example"><h2 class="h2">${e(catalogCopy(lang).sample)}</h2><p>${e(a.input || a.task)}</p><p>${e(a.output || "")}</p><p class="note">${row.status === "published" && uiId(row.engine_slug) ? text("Демонстрационный режим. Войдите в кабинет, чтобы подключить агента.", "Демо режимі. Агентті қосу үшін жеке кабинетке кіріңіз.", "Demo mode. Sign in to your workspace to connect this agent.") : badge(row)}</p></section></div>`;
     return;
   }
   const c = catalogCopy(lang);
@@ -129,6 +131,15 @@ function catalogNotice() {
     : `<p class="muted" role="status">${text("Не удалось загрузить полный каталог.", "Толық каталог жүктелмеді.", "Could not load the full catalog.")} <button class="btn btn--secondary" id="retry">${text("Повторить", "Қайталау", "Retry")}</button></p>`;
 }
 root.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href*="intent=connect"]');
+  if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    const agent = findAgent(rows, new URL(link.href).searchParams.get("agent"));
+    if (agent && !canUseAgent(agent)) {
+      event.preventDefault();
+      void openPlanPicker();
+      return;
+    }
+  }
   if (event.target.closest("#retry")) load();
 });
 root.addEventListener("input", (event) => {

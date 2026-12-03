@@ -24,6 +24,7 @@ class FakeSupabase:
         self.requests = []
         self.overrides = {}
         self.sessions = {"a": True, "dev": True, "admin": True}
+        self.app_metadata = {}
         self.profiles = {
             "a": {"id": A, "role": "business", "display_name": "A", "company_name": "Business A"},
             "dev": {"id": D, "role": "developer", "display_name": "D", "company_name": ""},
@@ -52,6 +53,7 @@ class FakeSupabase:
             if token not in self.profiles:
                 return httpx.Response(401, json={"error_code": "bad_jwt"})
             return httpx.Response(200, json={"id": self.profiles[token]["id"], "email": "user@example.com",
+                                           "app_metadata": self.app_metadata.get(token, {}),
                                            "user_metadata": {"role": "admin", "company_id": M}})
         if request.url.path == "/rest/v1/rpc/is_current_session_active":
             assert request.method == "POST" and json.loads(request.content) == {}

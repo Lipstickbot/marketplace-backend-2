@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -83,6 +84,7 @@ class AuthUser(BaseModel):
     id: UUID
     email: str | None = None
     is_anonymous: bool = False
+    app_metadata: dict = Field(default_factory=dict)
 
 
 class Profile(BaseModel):
@@ -99,6 +101,8 @@ class Principal(BaseModel):
     company_id: UUID | None
     display_name: str
     company_name: str
+    subscription_plan: Literal["free", "plus", "pro"] = "free"
+    subscription_expires_at: datetime | None = None
 
 
 class Session(BaseModel):

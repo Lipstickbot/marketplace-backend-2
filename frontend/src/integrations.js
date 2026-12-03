@@ -1,5 +1,6 @@
 import { all, request, BASE } from "./api.js";
 import { isAnalyticsAgent } from "./analytics-agent.js";
+import { apiKeyDays, canUseAgent, openPlanPicker } from "./subscriptions.js";
 
 const e = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export const integrationBase = (slug) => new URL(`${BASE}/agents/${encodeURIComponent(slug)}/v1`, location.origin).href;
@@ -202,7 +203,7 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
       <label>Задача и правила для агента<textarea name="task" maxlength="2000" placeholder="Что агент должен делать и какие правила учитывать"></textarea></label>
       <div class="integration-fields">
         <label>Язык ответов<select name="language"><option value="auto">Автоматически</option><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select></label>
-        <label>Срок действия ключа<select name="expires_in_days"><option value="30">30 дней</option><option value="90" selected>90 дней</option><option value="365">1 год</option></select></label>
+        <label>Срок действия ключа<select name="expires_in_days">${[30, 90, 365].filter((days) => days <= apiKeyDays()).map((days) => `<option value="${days}">${days} дней</option>`).join("")}</select></label>
       </div>
     </form>
     ${acceptedPurposes.length ? `
@@ -275,6 +276,10 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     event.stopPropagation();
+    if (!canUseAgent(agent)) {
+      void openPlanPicker();
+      return;
+    }
     const data = new FormData(form);
     void perform(async () => {
       const result = await request("/integrations", { method: "POST", body: {
