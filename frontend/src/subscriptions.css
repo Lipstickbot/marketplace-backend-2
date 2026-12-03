@@ -32,7 +32,7 @@
 .subscription-heading h2 { margin: 0; font-size: clamp(24px, 2.5vw, 32px); font-weight: 600; letter-spacing: -.035em; line-height: 1.2; }
 #subscription-description { color: #617189; font-size: 14px; margin: 10px 0 0; line-height: 1.6; }
 .subscription-switcher { display: none; }
-.subscription-content { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.subscription-content { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
 .subscription-plan {
   --plan-color: #44607c;
   --plan-soft: rgba(227,237,248,.66);
@@ -96,12 +96,11 @@
 .subscription-features li::before { content: "✓"; color: var(--plan-color); flex: 0 0 16px; font-size: 13px; font-weight: 650; line-height: 1.5; }
 .subscription-features strong { display: block; font-size: 13px; font-weight: 550; color: #25374d; line-height: 1.5; }
 .subscription-features span { display: block; font-size: 12px; color: #64738a; margin-top: 2px; line-height: 1.6; }
-.subscription-dialog:not([data-expanded="true"]) .subscription-features li:nth-child(n+3),
-.subscription-dialog:not([data-expanded="true"]) .subscription-features span { display: none; }
+.subscription-plan:not([data-expanded="true"]) .subscription-features li:nth-child(n+3),
+.subscription-plan:not([data-expanded="true"]) .subscription-features span { display: none; }
 .subscription-key-limit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding: 12px; border-radius: 10px; background: var(--plan-soft); font-size: 11px; color: #53677f; }
 .subscription-key-limit strong { font-size: 12px; color: var(--plan-color); font-weight: 600; white-space: nowrap; }
 .subscription-expand { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 16px auto 0; padding: 8px 14px; border: 1px solid var(--subscription-line); border-radius: 20px; background: #ffffff80; color: #52647a; font: inherit; font-size: 12px; cursor: pointer; }
-.subscription-expand[hidden] { display: none; }
 .subscription-expand::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .subscription-expand[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 .subscription-footer { padding: 12px 0 0; text-align: center; }
@@ -150,7 +149,7 @@
   .subscription-dialog[open] { animation: subscription-enter 220ms cubic-bezier(.22,1,.36,1) both; }
   .subscription-plan { transition: box-shadow 200ms ease, transform 200ms ease; }
   .subscription-expand, .subscription-choose, .subscription-switcher button { transition: filter 160ms ease, background 160ms ease, transform 160ms ease; }
-  .subscription-dialog[data-expanded="true"] .subscription-features { animation: subscription-details-enter 200ms ease both; }
+  .subscription-plan[data-expanded="true"] .subscription-features { animation: subscription-details-enter 200ms ease both; }
   @keyframes subscription-details-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
   .subscription-choose:not(:disabled):active { transform: scale(.98); }
   @keyframes subscription-enter { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }

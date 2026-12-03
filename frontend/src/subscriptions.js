@@ -35,7 +35,6 @@ export async function openPlanPicker() {
     </header>
     <div class="subscription-switcher" role="group" aria-label="Тариф"></div>
     <div class="subscription-content" aria-busy="true"></div>
-    <button type="button" class="subscription-expand" aria-expanded="false" aria-controls="subscription-options" hidden>Все возможности</button>
     <footer class="subscription-footer" hidden><p>Оплата Plus и Pro пока недоступна. Подключаем приём платежей.</p></footer>
     <p class="subscription-message" role="status">Загружаем тарифы…</p>`;
   const host = dialog;
@@ -49,14 +48,6 @@ export async function openPlanPicker() {
   });
   host.showModal();
   const content = host.querySelector(".subscription-content");
-  content.id = "subscription-options";
-  const expand = host.querySelector(".subscription-expand");
-  expand.addEventListener("click", () => {
-    const expanded = expand.getAttribute("aria-expanded") !== "true";
-    expand.setAttribute("aria-expanded", String(expanded));
-    host.dataset.expanded = String(expanded);
-    expand.textContent = expanded ? "Свернуть возможности" : "Все возможности";
-  });
   const switcher = host.querySelector(".subscription-switcher");
   switcher.addEventListener("click", (event) => {
     const button = event.target.closest("[data-preview-plan]");
@@ -115,17 +106,25 @@ export async function openPlanPicker() {
           ${active && plan.id !== "free" ? "Ваш текущий тариф" : plan.id === "free" ? "Продолжить бесплатно" : "Выбрать " + plan.name}
         </button>
         <div class="subscription-includes"><p>${info.includes}</p>
-          <ul class="subscription-features">${info.features.map(([title, description]) =>
+          <ul class="subscription-features" id="subscription-features-${plan.id}">${info.features.map(([title, description]) =>
             `<li><div><strong>${title}</strong><span>${description}</span></div></li>`).join("")}</ul>
         </div>
         <div class="subscription-key-limit"><span>Срок API-ключа</span><strong>до ${plan.api_key_days} дней</strong></div>
+        <button type="button" class="subscription-expand" aria-expanded="false" aria-controls="subscription-features-${plan.id}">Все возможности</button>
       </article>`;
     }).join("");
     switcher.innerHTML = data.plans.map((plan) => `<button type="button" data-preview-plan="${plan.id}" aria-pressed="${host.dataset.mobilePlan === plan.id}">${plan.name}</button>`).join("");
-    expand.hidden = false;
     host.querySelector(".subscription-footer").hidden = data.plans.every((plan) => plan.checkout_available);
     message.textContent = "";
     content.addEventListener("click", async (event) => {
+      const expand = event.target.closest(".subscription-expand");
+      if (expand) {
+        const expanded = expand.getAttribute("aria-expanded") !== "true";
+        expand.setAttribute("aria-expanded", String(expanded));
+        expand.closest(".subscription-plan").dataset.expanded = String(expanded);
+        expand.textContent = expanded ? "Свернуть возможности" : "Все возможности";
+        return;
+      }
       const button = event.target.closest("[data-plan]");
       if (!button) return;
       if (button.dataset.plan === "free") {
