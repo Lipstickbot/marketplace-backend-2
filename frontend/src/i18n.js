@@ -178,6 +178,7 @@ export const T = {
     'fn.cta2': 'Добавить своего агента',
 
     'ft.tag': 'Маркетплейс ИИ-агентов для бизнеса в Казахстане.',
+    'ft.contacts': 'Наши контакты',
     'ft.nav': 'Разделы',
     'ft.actions': 'Действия',
     'ft.areas': 'Направления',
@@ -396,6 +397,7 @@ export const T = {
     'fn.cta2': 'Өз агентімді жариялау',
 
     'ft.tag': 'Қазақстандағы бизнеске арналған ЖИ-агенттер маркетплейсі.',
+    'ft.contacts': 'Байланыс',
     'ft.nav': 'Бөлімдер',
     'ft.actions': 'Әрекеттер',
     'ft.areas': 'Бағыттар',
@@ -614,6 +616,7 @@ export const T = {
     'fn.cta2': 'Add your own agent',
 
     'ft.tag': 'AI agent marketplace for businesses in Kazakhstan.',
+    'ft.contacts': 'Contact us',
     'ft.nav': 'Sections',
     'ft.actions': 'Actions',
     'ft.areas': 'Areas',
