@@ -32,19 +32,38 @@ export async function openPlanPicker() {
   dialog.innerHTML = `<header class="subscription-heading">
       <div><p class="subscription-brand">Keme AI</p><h2 id="subscription-title">Выберите свой тариф</h2>
         <p id="subscription-description">От демо-агентов до аналитики и полного каталога.</p></div>
-      <button type="button" class="subscription-close" data-close-plans aria-label="Закрыть выбор подписки">×</button>
     </header>
+    <div class="subscription-switcher" role="group" aria-label="Тариф"></div>
     <div class="subscription-content" aria-busy="true"></div>
+    <button type="button" class="subscription-expand" aria-expanded="false" aria-controls="subscription-options" hidden>Все возможности</button>
     <footer class="subscription-footer" hidden><p>Оплата Plus и Pro пока недоступна. Подключаем приём платежей.</p></footer>
     <p class="subscription-message" role="status">Загружаем тарифы…</p>`;
   const host = dialog;
+  host.dataset.mobilePlan = currentPlan();
   document.body.append(host);
   host.addEventListener("close", () => host.remove(), { once: true });
   host.addEventListener("click", (event) => {
-    if (event.target === host || event.target.closest("[data-close-plans]")) host.close();
+    if (event.target !== host) return;
+    const bounds = host.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) host.close();
   });
   host.showModal();
   const content = host.querySelector(".subscription-content");
+  content.id = "subscription-options";
+  const expand = host.querySelector(".subscription-expand");
+  expand.addEventListener("click", () => {
+    const expanded = expand.getAttribute("aria-expanded") !== "true";
+    expand.setAttribute("aria-expanded", String(expanded));
+    host.dataset.expanded = String(expanded);
+    expand.textContent = expanded ? "Свернуть возможности" : "Все возможности";
+  });
+  const switcher = host.querySelector(".subscription-switcher");
+  switcher.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-preview-plan]");
+    if (!button) return;
+    host.dataset.mobilePlan = button.dataset.previewPlan;
+    switcher.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+  });
   const message = host.querySelector(".subscription-message");
   try {
     const data = await request("/subscriptions/plans", { auth: false });
@@ -102,6 +121,8 @@ export async function openPlanPicker() {
         <div class="subscription-key-limit"><span>Срок API-ключа</span><strong>до ${plan.api_key_days} дней</strong></div>
       </article>`;
     }).join("");
+    switcher.innerHTML = data.plans.map((plan) => `<button type="button" data-preview-plan="${plan.id}" aria-pressed="${host.dataset.mobilePlan === plan.id}">${plan.name}</button>`).join("");
+    expand.hidden = false;
     host.querySelector(".subscription-footer").hidden = data.plans.every((plan) => plan.checkout_available);
     message.textContent = "";
     content.addEventListener("click", async (event) => {
