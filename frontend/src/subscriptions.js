@@ -27,8 +27,16 @@ export async function openPlanPicker() {
   if (dialog?.open) return;
   dialog = document.createElement("dialog");
   dialog.className = "subscription-dialog";
-  dialog.innerHTML = `<div class="subscription-heading"><h2>Выберите подписку</h2><button type="button" class="btn btn--secondary" data-close-plans aria-label="Закрыть">×</button></div>
-    <div class="subscription-content" aria-busy="true"></div><p class="subscription-message" role="status">Загружаем тарифы…</p>`;
+  dialog.setAttribute("aria-labelledby", "subscription-title");
+  dialog.setAttribute("aria-describedby", "subscription-description");
+  dialog.innerHTML = `<header class="subscription-heading">
+      <div><p class="subscription-brand">Keme AI</p><h2 id="subscription-title">Выберите свой тариф</h2>
+        <p id="subscription-description">От демо-агентов до аналитики и полного каталога.</p></div>
+      <button type="button" class="subscription-close" data-close-plans aria-label="Закрыть выбор подписки">×</button>
+    </header>
+    <div class="subscription-content" aria-busy="true"></div>
+    <footer class="subscription-footer" hidden><p>Оплата Plus и Pro пока недоступна. Подключаем приём платежей.</p></footer>
+    <p class="subscription-message" role="status">Загружаем тарифы…</p>`;
   const host = dialog;
   document.body.append(host);
   host.addEventListener("close", () => host.remove(), { once: true });
@@ -41,19 +49,60 @@ export async function openPlanPicker() {
   try {
     const data = await request("/subscriptions/plans", { auth: false });
     if (!host.isConnected) return;
-    const descriptions = {
-      free: "Marketing, Support и HR",
-      plus: "Всё из Free и Бизнес-аналитик",
-      pro: "Все опубликованные агенты, включая ARCHITECT",
+    const details = {
+      free: {
+        intro: "Познакомьтесь с агентами и попробуйте их в работе.",
+        includes: "Для первых задач",
+        features: [
+          ["3 демо-агента", "Marketing, Support и HR"],
+          ["Три языка общения", "Русский, қазақша и English"],
+          ["Настройка под вашу задачу", "Собственные инструкции агенту"],
+          ["Подключение к приложению", "Отдельный API-ключ для каждой задачи"],
+          ["Управление доступом", "Отзыв ключа в один клик"],
+        ],
+      },
+      plus: {
+        intro: "Агенты и аналитика для повседневной работы бизнеса.",
+        includes: "Все возможности Free, а также",
+        features: [
+          ["Бизнес-аналитик", "Работа с показателями вашей компании"],
+          ["Анализ CSV и TSV", "Загрузка таблиц прямо в кабинете"],
+          ["Финансовые показатели", "Выручка, прибыль, маржа и ROAS"],
+          ["Сравнение данных", "Периоды, регионы, каналы и товары"],
+          ["Отчёт на вашем языке", "На русском, казахском или английском"],
+        ],
+      },
+      pro: {
+        intro: "Полный доступ к агентам для более сложных задач.",
+        includes: "Все возможности Plus, а также",
+        features: [
+          ["Все опубликованные агенты", "Полный доступ к работающему каталогу"],
+          ["Агент ARCHITECT", "Помощь с бизнес- и системным анализом"],
+          ["Проработка требований", "Формулировки и критерии приёмки"],
+          ["Контекст вашего диалога", "История сообщений в API-запросах"],
+          ["Подключения под разные задачи", "Собственные инструкции для каждого"],
+        ],
+      },
     };
-    content.innerHTML = data.plans.map((plan) => `<article class="subscription-plan">
-      <h3>${plan.name}</h3><p class="subscription-price">${plan.price_minor
-        ? new Intl.NumberFormat("ru", { maximumFractionDigits: 0 }).format(plan.price_minor / 100) + " ₸<span>/месяц</span>"
-        : "Бесплатно"}</p><p>${descriptions[plan.id]}</p>
-      <p>API-ключи до ${plan.api_key_days} дней</p>
-      <button type="button" class="btn ${plan.id === "plus" ? "btn--primary" : "btn--secondary"}" data-plan="${plan.id}">${plan.id === "free" ? "Продолжить бесплатно" : "Выбрать " + plan.name}</button>
-      ${plan.id === "free" ? "" : '<p class="subscription-note">Приём оплаты подключается</p>'}
-    </article>`).join("");
+    content.innerHTML = data.plans.map((plan) => {
+      const info = details[plan.id];
+      const active = session() && currentPlan() === plan.id;
+      return `<article class="subscription-plan subscription-plan--${plan.id}">
+        <div class="subscription-plan-heading"><h3>${plan.name}</h3>${active ? '<span class="subscription-current">Ваш тариф</span>' : ""}</div>
+        <p class="subscription-intro">${info.intro}</p>
+        <div class="subscription-price"><span class="subscription-amount">${new Intl.NumberFormat("ru", { maximumFractionDigits: 0 }).format(plan.price_minor / 100)}</span><span class="subscription-currency">₸<span>/ месяц</span></span></div>
+        <p class="subscription-billing">${plan.id === "free" ? "Бесплатно" : "Стоимость месячной подписки"}</p>
+        <button type="button" class="subscription-choose" data-plan="${plan.id}" ${active && plan.id !== "free" ? "disabled" : ""}>
+          ${active && plan.id !== "free" ? "Ваш текущий тариф" : plan.id === "free" ? "Продолжить бесплатно" : "Выбрать " + plan.name}
+        </button>
+        <div class="subscription-includes"><p>${info.includes}</p>
+          <ul class="subscription-features">${info.features.map(([title, description]) =>
+            `<li><div><strong>${title}</strong><span>${description}</span></div></li>`).join("")}</ul>
+        </div>
+        <div class="subscription-key-limit"><span>Срок API-ключа</span><strong>до ${plan.api_key_days} дней</strong></div>
+      </article>`;
+    }).join("");
+    host.querySelector(".subscription-footer").hidden = data.plans.every((plan) => plan.checkout_available);
     message.textContent = "";
     content.addEventListener("click", async (event) => {
       const button = event.target.closest("[data-plan]");
