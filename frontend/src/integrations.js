@@ -73,10 +73,10 @@ function setupCredentials(box, revokeStatus, agent, selected) {
         <select id="integration-selection" ${revoking ? "disabled" : ""}>${connections.map((item) => `<option value="${e(item.id)}" ${item.id === row.id ? "selected" : ""}>${e(item.name)} · ${e(item.key_prefix)}…</option>`).join("")}</select>
       </div>` : ""}
       <p class="muted">${key ? "Скопируйте ключ сейчас. Он действует до" : "Ключ действует до"} ${e(expiry)}.</p>
-      ${key ? copyField("integration-key", "API key", "", true)
-        : `<p class="muted">API key · ${e(row.key_prefix)}…</p>`}
-      ${copyField("integration-base", "Base URL", integrationBase(row.agent_slug))}
-      ${copyField("integration-model", "Model", `keme/${row.agent_slug}`)}
+      ${key ? copyField("integration-key", "Секретный ключ", "", true)
+        : `<p class="muted">Секретный ключ · ${e(row.key_prefix)}…</p>`}
+      ${copyField("integration-base", "Адрес подключения", integrationBase(row.agent_slug))}
+      ${copyField("integration-model", "Код помощника", `keme/${row.agent_slug}`)}
       <details><summary>Пример запроса cURL</summary><pre class="work-code"></pre></details>
       <div><button class="btn btn--secondary" type="button" data-revoke-integration="${e(row.id)}" ${revoking ? "disabled" : ""}>${revoking ? "Отзываем ключ…" : "Отозвать ключ"}</button></div>`;
     if (key) box.querySelector("#integration-key").value = key;
@@ -203,7 +203,7 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
     <form class="work-form" id="integration-create">
       <div class="integration-fields">
         <label>Агент<input value="${e(agent.name)}" readonly></label>
-        <label>Название подключения<input name="name" required maxlength="120" placeholder="Например, поддержка моего магазина"></label>
+        <label>Название задачи<input name="name" required maxlength="120" placeholder="Например, помощь клиентам магазина"></label>
       </div>
       <label>Задача и правила для агента<textarea name="task" maxlength="2000" placeholder="Что агент должен делать и какие правила учитывать"></textarea></label>
       <div class="integration-fields">
