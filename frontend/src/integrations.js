@@ -242,9 +242,10 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
             <a class="link" href="https://core.telegram.org/bots/tutorial" target="_blank" rel="noopener noreferrer">Официальная инструкция Telegram ↗</a>
           </details>
           <details><summary>WhatsApp</summary>
-            <p>Подключение возможно через официальную WhatsApp Business Platform / Cloud API и ваш сервер.</p>
+            <p>Для бизнес-сценария, например поддержки клиентов, используется официальная WhatsApp Business Platform / Cloud API и ваш сервер. Перед запуском проверьте требования Meta: доступ для универсальных ИИ-ассистентов ограничен.</p>
             <ol><li>Настройте приложение Meta и бизнес-номер для WhatsApp API. Для начала можно использовать тестовое окружение Meta.</li><li>Подключите webhook на своём сервере для получения входящих сообщений.</li><li>Передавайте текст сообщения в API агента Keme AI.</li><li>Возвращайте ответ через WhatsApp API с учётом правил отправки сообщений Meta.</li></ol>
             <a class="link" href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noopener noreferrer">Официальная инструкция WhatsApp ↗</a>
+            <p><a class="link" href="https://www.whatsapp.com/legal/business-solution-terms/" target="_blank" rel="noopener noreferrer">Условия WhatsApp Business ↗</a></p>
           </details>
         </div>
         <p class="integration-guide-note">Telegram и WhatsApp требуют отдельной настройки: кнопки автоматического подключения пока нет. API key Keme AI и токены ботов храните на сервере, а не в открытом коде сайта.</p>
