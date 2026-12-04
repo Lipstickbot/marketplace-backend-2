@@ -84,6 +84,10 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     selected = event.target.value;
     render();
   });
+  panel.addEventListener('input', event => {
+    const form = event.target.closest('[data-channel-form]');
+    if (form) form.dataset.edited = 'true';
+  });
   panel.addEventListener('submit', async event => {
     const form = event.target;
     if (!form.matches('[data-channel-form], [data-channel-probe]')) return;
@@ -121,6 +125,7 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
         if (selected === 'whatsapp') Object.assign(body,{phone_number_id:fields.get('phone_number_id'), whatsapp_token:fields.get('whatsapp_token'), app_secret:fields.get('app_secret')});
         const configured = await request(`/integrations/${current}/channels`, {method:'POST',body});
         if (integration?.id !== current) return;
+        generation++;
         form.querySelectorAll('input[type=password]').forEach(input => {input.value = '';});
         channelConfigs = [...channelConfigs.filter(item => item.kind !== selected), configured];
         panel.querySelector('.pill').textContent = 'Настройки сохранены';
@@ -157,6 +162,7 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
       busy = true; button.disabled = true;
       try {
         await request(`/integrations/${integration.id}/channels/${button.dataset.disableChannel}`, {method:'DELETE'});
+        generation++;
         channelConfigs = channelConfigs.filter(item => item.kind !== button.dataset.disableChannel);
         render(); tell('Канал отключён.');
       } catch (error) { panel.querySelector('.channel-status').textContent = error.message; button.disabled = false; }
@@ -174,7 +180,18 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
       if (version !== generation || !panel.isConnected) return;
       channelConfigs = data.channels;
       const config = channelConfigs.find(item => item.kind === selected && item.enabled);
-      if (config) { showResult(config); panel.querySelector('.pill').textContent = 'Настройки сохранены'; }
+      if (config) {
+        showResult(config); panel.querySelector('.pill').textContent = 'Настройки сохранены';
+        const form = panel.querySelector('[data-channel-form]');
+        if (form && !form.dataset.edited) {
+          if (selected === 'website') {
+            form.elements.origin.value = config.origins[0] || '';
+            form.elements.title.value = config.title;
+            form.elements.accent.value = config.accent || '#1656d8';
+          }
+          if (selected === 'whatsapp') form.elements.phone_number_id.value = config.phone_number_id;
+        }
+      }
     } catch (error) {
       if (version === generation && panel.isConnected) panel.querySelector('.channel-status').textContent = error.message;
     }
