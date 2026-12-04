@@ -1,6 +1,7 @@
 import { request } from './api.js';
 import { serverEnvironment, serverExample } from './server-examples.js';
 import { agentExamples } from './agent-examples.js';
+import { connectionGuideSteps } from './connection-guides.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const targets = [
@@ -13,7 +14,11 @@ const targets = [
 ];
 
 export function targetPicker() {
-  return `<fieldset class="connection-targets"><legend>Куда подключить агента?</legend><div class="connection-target-grid">${targets.map(([id,name,description], index) => `<label class="connection-target"><input type="radio" name="connection_target" value="${id}" ${index === 0 ? 'checked' : ''}><span><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="connection-targets"><legend>Куда подключить агента?</legend><div class="connection-target-grid">${targets.map(([id,name,description], index) => `<label class="connection-target"><input type="radio" name="connection_target" value="${id}" ${index === 0 ? 'checked' : ''}><span><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</div>
+    <details class="connection-help" id="connection-help">
+      <summary>Как подключить? <span data-guide-title>${targets[0][1]}</span></summary>
+      <ol class="connection-help-steps">${connectionGuideSteps(targets[0][0])}</ol>
+    </details></fieldset>`;
 }
 
 const consent = '<label class="channel-consent"><input name="publish" type="checkbox" required><span>Разрешаю агенту отвечать посетителям этого канала по выбранным инструкциям и документам. Использую только данные, которые можно показывать клиентам.</span></label>';
@@ -21,6 +26,7 @@ const copyBlock = (label, value) => `<label class="channel-copy-label">${label}<
 
 export function setupConnectionWizard(host, agent, tell, integrationBase) {
   const panel = host.querySelector('#connection-setup');
+  const help = host.querySelector('#connection-help');
   let selected = 'website', integration, key, generation = 0, busy = false;
   let channelConfigs = [];
   let previewCleanup;
@@ -50,13 +56,13 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
       if (config) showResult(config);
     } else if (selected === 'claude' || selected === 'claude-code') {
       panel.querySelector('.pill').textContent = 'Готово к подключению';
-      body.innerHTML = `<p class="muted">Claude сможет обращаться к вашему помощнику и получать ответы. Это подключение само не меняет файлы или оформление продукта.</p>${copyBlock('Адрес подключения для Claude', mcp)}`;
-      if (selected === 'claude') body.innerHTML += `<ol class="channel-checklist"><li>В Claude откройте настройки → Connectors → Add custom connector.</li><li>Вставьте URL MCP-сервера выше.</li><li>В Request headers добавьте <code>Authorization</code> со значением <code>Bearer YOUR_KEME_API_KEY</code>, заменив шаблон своим ключом.</li><li>Подключите инструмент в чате и попросите Claude обратиться к агенту Keme AI.</li></ol><a class="link" href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Настройки подключения Claude ↗</a>`;
-      else body.innerHTML += `${copyBlock('Команда для терминала Claude Code', `claude mcp add --transport http --scope user keme-${integration.agent_slug} ${mcp} --header "Authorization: Bearer YOUR_KEME_API_KEY"`)}<p class="muted">Замените YOUR_KEME_API_KEY своим ключом и выполните команду. В Claude Code откройте /mcp и проверьте соединение. Команда добавляет сервер в ваш профиль, а не в файлы проекта.</p>`;
+      body.innerHTML = selected === 'claude'
+        ? copyBlock('Адрес подключения для Claude', mcp)
+        : copyBlock('Команда для терминала Claude Code', `claude mcp add --transport http --scope user keme-${integration.agent_slug} ${mcp} --header "Authorization: Bearer YOUR_KEME_API_KEY"`);
       body.innerHTML += `<p class="muted">${key ? 'Ключ только что создан — скопируйте его из параметров подключения выше.' : 'Используйте сохранённый при создании ключ. Если он потерян, создайте новое подключение.'} Не добавляйте секретный ключ в адрес сервера или открытый репозиторий.</p>`;
     } else {
       panel.querySelector('.pill').textContent = 'Готовый пример';
-      body.innerHTML = `<p class="muted">Подключите помощника к своему серверу за три шага. Пример использует встроенные средства языка, без дополнительных библиотек.</p><ol class="channel-checklist"><li><strong>Добавьте настройки на сервер.</strong> В разделе Environment вашего хостинга создайте три переменные ниже. Вместо YOUR_KEME_API_KEY вставьте свой секретный ключ из параметров подключения.</li><li><strong>Выберите язык и скачайте готовый файл.</strong> Добавьте его на сервер своего приложения.</li><li><strong>Запустите проверку.</strong> Команда ниже выведет ответ помощника. Для работы с вашим продуктом передавайте в коде вопрос пользователя.</li></ol>${copyBlock('Переменные окружения сервера', serverEnvironment(base,integration.agent_slug))}<label>Язык вашего сервера<select data-server-language><option value="python">Python</option><option value="node">Node.js</option></select></label><pre class="work-code" data-server-code></pre><div class="work-row"><button class="btn btn--secondary" type="button" data-copy-server>Копировать код</button><button class="btn btn--primary" type="button" data-download-server>Скачать готовый файл</button></div><p class="muted" data-server-command></p><p class="muted">Секретный ключ хранится только на сервере. В браузере посетителя используйте вариант «Чат на сайте».</p>`;
+      body.innerHTML = `${copyBlock('Переменные окружения сервера', serverEnvironment(base,integration.agent_slug))}<label>Язык вашего сервера<select data-server-language><option value="python">Python</option><option value="node">Node.js</option></select></label><pre class="work-code" data-server-code></pre><div class="work-row"><button class="btn btn--secondary" type="button" data-copy-server>Копировать код</button><button class="btn btn--primary" type="button" data-download-server>Скачать готовый файл</button></div><p class="muted" data-server-command></p><p class="muted">Храните секретный ключ в настройках сервера. Для посетителей сайта используйте «Чат на сайте».</p>`;
       updateServerExample();
     }
   }
@@ -86,6 +92,8 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     if (event.target.hasAttribute('data-server-language')) { updateServerExample(); return; }
     if (event.target.name !== 'connection_target') return;
     selected = event.target.value;
+    help.querySelector('[data-guide-title]').textContent = targets.find(([id]) => id === selected)[1];
+    help.querySelector('.connection-help-steps').innerHTML = connectionGuideSteps(selected);
     render();
   });
   panel.addEventListener('input', event => {
