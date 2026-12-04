@@ -207,6 +207,20 @@
 .billing-actions, .billing-status:not(:empty) { margin-top: 12px; }
 .integration-guide { margin-top: 24px; line-height: 1.8; }
 .integration-guide summary, .integration-credentials summary { cursor: pointer; font-weight: 600; }
+.integration-guide-content { display: grid; gap: 20px; margin-top: 20px; }
+.integration-steps { counter-reset: guide-step; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none; }
+.integration-steps > li { counter-increment: guide-step; position: relative; padding: 18px 18px 18px 52px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--sky-50); }
+.integration-steps > li::before { content: counter(guide-step); position: absolute; left: 16px; top: 18px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; color: var(--blue); background: #dbeafa; font-weight: 600; font-size: 13px; }
+.integration-steps strong { font-size: 15px; }
+.integration-steps p, .integration-guide-content p, .integration-channels ol { color: var(--ink-2); font-size: 14px; line-height: 1.75; }
+.integration-channels h3 { font-size: 18px; margin-bottom: 12px; }
+.integration-channels details { padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; margin-top: 8px; }
+.integration-guide-content details[open] > summary { margin-bottom: 12px; }
+.integration-channels ol { list-style: decimal; padding-left: 22px; margin: 12px 0; }
+.integration-channels li + li { margin-top: 8px; }
+.integration-guide-content code { overflow-wrap: anywhere; }
+.integration-guide-note { padding: 14px 16px; background: var(--sky-50); border-radius: 12px; }
+@media (max-width: 720px) { .integration-steps { grid-template-columns: 1fr; } }
 .integration-credentials { margin-top: 24px; padding: 24px; border: 1px solid #92b9eb; background: #edf5ff; border-radius: 18px; display: grid; gap: 16px; }
 .integration-status:not(:empty) { margin-top: 12px; color: #176544; font-size: 15px; }
 .integration-status.error:not(:empty) { color: #8b2d20; }

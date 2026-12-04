@@ -223,9 +223,33 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
     <section class="integration-credentials" id="integration-new" hidden></section>
     <p class="integration-status" id="integration-revoke-status" role="status"></p>
     <details class="integration-guide">
-      <summary>Как подключить к приложению или LLM-клиенту</summary>
-      <ol><li>Выберите провайдера OpenAI-compatible / Custom OpenAI.</li><li>Укажите Base URL и имя модели из созданного подключения.</li><li>В поле API key вставьте отдельный ключ Keme AI.</li><li>Отключите streaming. Поддерживаются текстовые сообщения.</li></ol>
-      <p class="muted">Храните ключ на сервере своего приложения.</p>
+      <summary>Инструкция: от настройки до первого ответа</summary>
+      <div class="integration-guide-content">
+        <ol class="integration-steps">
+          <li><strong>Опишите задачу</strong><p>Дайте подключению понятное название. Укажите, чем агент помогает, каким тоном отвечает и какие правила соблюдает.</p></li>
+          <li><strong>Добавьте контекст</strong><p>Выберите язык и срок ключа. Если агент поддерживает документы, загрузите нужные файлы и отметьте их для этой задачи.</p></li>
+          <li><strong>Создайте подключение</strong><p>Нажмите «Создать API-подключение». Сохраните API key сразу: целиком он показывается один раз. Base URL и Model остаются в параметрах агента.</p></li>
+          <li><strong>Проверьте ответ</strong><p>Сначала задайте простой вопрос через «Запустить агента». Затем проверьте API по примеру cURL в параметрах подключения.</p></li>
+        </ol>
+        <div class="integration-channels">
+          <h3>Куда можно подключить агента</h3>
+          <details><summary>Приложение или LLM-клиент</summary>
+            <ol><li>Откройте настройки провайдера и выберите OpenAI-compatible / Custom OpenAI.</li><li>Скопируйте Base URL, Model и API key из параметров этого подключения в соответствующие поля.</li><li>Выключите streaming. Для своего сервера отправляйте текстовые сообщения на Base URL + <code>/chat/completions</code> с <code>stream: false</code>.</li><li>Текст ответа находится в <code>choices[0].message.content</code>.</li></ol>
+          </details>
+          <details><summary>Telegram</summary>
+            <p>Можно использовать агента как собеседника в вашем боте. Для этого нужен бот и сервер, который передаёт сообщения между Telegram и Keme AI.</p>
+            <ol><li>Создайте бота через @BotFather и сохраните его токен на сервере.</li><li>Настройте получение сообщений ботом через webhook или long polling.</li><li>На сервере передавайте текст пользователя в API выбранного агента, используя его Base URL, Model и API key.</li><li>Отправляйте ответ агента обратно в чат методом Telegram <code>sendMessage</code>.</li></ol>
+            <a class="link" href="https://core.telegram.org/bots/tutorial" target="_blank" rel="noopener noreferrer">Официальная инструкция Telegram ↗</a>
+          </details>
+          <details><summary>WhatsApp</summary>
+            <p>Подключение возможно через официальную WhatsApp Business Platform / Cloud API и ваш сервер.</p>
+            <ol><li>Настройте приложение Meta и бизнес-номер для WhatsApp API. Для начала можно использовать тестовое окружение Meta.</li><li>Подключите webhook на своём сервере для получения входящих сообщений.</li><li>Передавайте текст сообщения в API агента Keme AI.</li><li>Возвращайте ответ через WhatsApp API с учётом правил отправки сообщений Meta.</li></ol>
+            <a class="link" href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noopener noreferrer">Официальная инструкция WhatsApp ↗</a>
+          </details>
+        </div>
+        <p class="integration-guide-note">Telegram и WhatsApp требуют отдельной настройки: кнопки автоматического подключения пока нет. API key Keme AI и токены ботов храните на сервере, а не в открытом коде сайта.</p>
+        <details><summary>Если не получается подключиться</summary><p>Ключ не принят — проверьте, не истёк ли он и не был ли отозван. Нет доступа — проверьте статус подключения и тариф. Нет ответа — сверьте Base URL и Model, выключите streaming и повторите простой текстовый запрос.</p></details>
+      </div>
     </details>`;
 
   const form = host.querySelector("#integration-create");
