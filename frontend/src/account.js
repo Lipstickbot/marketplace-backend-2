@@ -16,6 +16,7 @@ import { categories, categoryLabel } from "./catalog-categories.js";
 import { canUseAgent, currentPlan, openPlanPicker } from "./subscriptions.js";
 import "./subscriptions.css";
 import { findAgent, isAnalyticsAgent } from "./analytics-agent.js";
+import { agentExamples } from "./agent-examples.js";
 import "./glass-nav.js";
 const root = document.querySelector("#workspace"),
   notice = document.querySelector("#notice"),
@@ -249,7 +250,7 @@ function renderAgentRun(agent) {
     <div id="agent-run" class="work-grid">
       ${panel("Запуск агента", `<form id="run" class="work-form">
         <input name="slug" type="hidden" value="${e(agent.slug)}">
-        <label>Запрос<textarea name="message" required maxlength="8000"></textarea></label>
+        <label>Запрос<textarea name="message" required maxlength="8000" placeholder="${e(agentExamples(agent.slug)[0])}"></textarea></label>
         ${agent.engine_slug === "architect-sa-mentor" ? '<p class="muted">Текст запроса передаётся Gemini. Удалите из него конфиденциальные данные.</p>' : ""}
         <label>Язык<select name="language">${languageOptions}<option value="auto">Автоматически</option></select></label>
         ${documents}

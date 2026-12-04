@@ -1,5 +1,6 @@
 import { request } from './api.js';
 import { serverEnvironment, serverExample } from './server-examples.js';
+import { agentExamples } from './agent-examples.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const targets = [
@@ -22,8 +23,10 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
   const panel = host.querySelector('#connection-setup');
   let selected = 'website', integration, key, generation = 0, busy = false;
   let channelConfigs = [];
+  let previewCleanup;
 
   function render() {
+    previewCleanup?.();
     if (!integration) {
       panel.hidden = true;
       return;
@@ -34,7 +37,7 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     const base = integrationBase(integration.agent_slug);
     const mcp = base.replace(/\/v1$/, '/mcp');
     panel.innerHTML = `<div class="channel-heading"><div><span class="channel-eyebrow">3. Завершите подключение</span><h2>${target[1]}</h2></div><span class="pill">${config ? 'Настройки сохранены' : 'Нужна настройка'}</span></div><div class="channel-body"></div><p class="channel-status" role="status"></p><div class="channel-result"></div>
-      <details class="channel-probe"><summary>Попробовать помощника</summary><form class="work-form" data-channel-probe><label>Ваш вопрос<textarea name="message" maxlength="4000" required>Здравствуйте! Чем вы можете помочь?</textarea></label><button class="btn btn--primary" type="submit">Спросить помощника</button></form><p class="channel-probe-answer" role="status" aria-atomic="true"></p></details>`;
+      <details class="channel-probe"><summary>Попробовать помощника</summary><form class="work-form" data-channel-probe><label>Ваш вопрос<textarea name="message" maxlength="4000" required>${escape(agentExamples(integration.agent_slug)[0])}</textarea></label><div class="work-row">${agentExamples(integration.agent_slug).map((text,index)=>`<button type="button" class="btn btn--secondary" data-example="${index}">${index ? 'Другой пример' : 'Пример вопроса'}</button>`).join('')}</div><button class="btn btn--primary" type="submit">Спросить помощника</button></form><p class="channel-probe-answer" role="status" aria-atomic="true"></p></details>`;
     const body = panel.querySelector('.channel-body');
     if (selected === 'website') {
       body.innerHTML = `<p class="muted">Плавающий чат в отдельном окне. Его стили изолированы от сайта; оформление страницы остаётся вашим.</p><form class="work-form" data-channel-form><label>Адрес сайта<input type="url" name="origin" placeholder="https://example.kz" value="${escape(config?.origins?.[0] || '')}" required></label><label>Название помощника<input name="title" maxlength="60" value="${escape(config?.title || agent.name)}" required></label><label>Цвет под ваш сайт<input type="color" name="accent" value="${escape(config?.accent || '#1656d8')}"></label>${consent}<button class="btn btn--primary" type="submit">${config ? 'Обновить виджет' : 'Создать виджет'}</button></form>`;
@@ -60,16 +63,17 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
 
   function updateServerExample() {
     const language = panel.querySelector('[data-server-language]')?.value || 'python';
-    panel.querySelector('[data-server-code]').textContent = serverExample(language);
+    panel.querySelector('[data-server-code]').textContent = serverExample(language,integration.agent_slug);
     panel.querySelector('[data-server-command]').textContent = language === 'python' ? 'Запустить на сервере: python keme-agent.py' : 'Запустить на сервере: node keme-agent.mjs';
   }
 
   function showResult(config) {
+    previewCleanup?.();
     const result = panel.querySelector('.channel-result');
     if (config.kind === 'website') {
       const source = new URL('/api/channels/widget-loader.js', config.widget_url).href;
       const snippet = `<script src="${source}" data-keme-widget="${config.widget_url}" data-keme-accent="${config.accent || '#1656d8'}" defer></script>`;
-      result.innerHTML = `<h3>Виджет подготовлен</h3><p>Вставьте этот код перед закрывающим тегом &lt;/body&gt; на своём сайте. Затем откройте сайт и задайте вопрос помощнику. Если у сайта настроена CSP, разрешите загрузку скрипта и iframe с ${escape(new URL(source).origin)}.</p>${copyBlock('Код виджета — без секретного API key', snippet)}<button class="btn btn--secondary" type="button" data-widget-preview>Предпросмотр</button><iframe title="Предпросмотр помощника" class="channel-widget-preview" src="${escape(config.widget_url)}" sandbox="allow-scripts allow-same-origin allow-forms" loading="lazy" hidden></iframe>`;
+      result.innerHTML = `<h3>Виджет подготовлен</h3><p>Вставьте этот код перед закрывающим тегом &lt;/body&gt; на своём сайте. Затем откройте сайт и задайте вопрос помощнику. Если у сайта настроена CSP, разрешите загрузку скрипта и iframe с ${escape(new URL(source).origin)}.</p>${copyBlock('Код виджета — без секретного API key', snippet)}<button class="btn btn--secondary" type="button" data-widget-preview>Предпросмотр</button><p class="channel-preview-status" role="status"></p><iframe title="Предпросмотр помощника" class="channel-widget-preview" src="${escape(config.widget_url)}" sandbox="allow-scripts allow-same-origin allow-forms" loading="lazy" hidden></iframe>`;
     } else if (config.kind === 'telegram') {
       result.innerHTML = `<h3>Telegram подключён</h3><p>Откройте <a class="link" href="https://t.me/${escape(config.bot_username)}" target="_blank" rel="noopener noreferrer">@${escape(config.bot_username)}</a>, нажмите Start и отправьте свой вопрос. Ответит настроенный агент.</p>`;
     } else {
@@ -96,7 +100,7 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     busy = true;
     host.querySelectorAll('[name=connection_target]').forEach(input => {input.disabled = true;});
     const status = panel.querySelector('.channel-status');
-    const button = form.querySelector('button');
+    const button = form.querySelector('button[type=submit]');
     const isProbe = form.hasAttribute('data-channel-probe');
     const answer = panel.querySelector('.channel-probe-answer');
     const previousLabel = button.textContent;
@@ -138,13 +142,16 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
   panel.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button) return;
+    if (button.hasAttribute('data-example')) {
+      panel.querySelector('[data-channel-probe] [name=message]').value = agentExamples(integration.agent_slug)[Number(button.dataset.example)];
+    }
     if (button.hasAttribute('data-copy-server')) {
       try { await navigator.clipboard.writeText(panel.querySelector('[data-server-code]').textContent); button.textContent = 'Скопировано'; }
       catch { tell('Не удалось скопировать. Скачайте готовый файл.',true); }
     }
     if (button.hasAttribute('data-download-server')) {
       const language = panel.querySelector('[data-server-language]').value;
-      const url = URL.createObjectURL(new Blob([serverExample(language)],{type:'text/plain;charset=utf-8'}));
+      const url = URL.createObjectURL(new Blob([serverExample(language,integration.agent_slug)],{type:'text/plain;charset=utf-8'}));
       const link = document.createElement('a'); link.href = url; link.download = language === 'python' ? 'keme-agent.py' : 'keme-agent.mjs'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     if (button.hasAttribute('data-channel-copy')) {
@@ -155,8 +162,22 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     }
     if (button.hasAttribute('data-widget-preview')) {
       const frame = panel.querySelector('iframe');
-      frame.hidden = !frame.hidden;
-      button.textContent = frame.hidden ? 'Предпросмотр' : 'Скрыть предпросмотр';
+      const output = panel.querySelector('.channel-preview-status');
+      previewCleanup?.();
+      if (!frame.hidden) { frame.hidden = true; output.textContent=''; button.textContent='Предпросмотр'; return; }
+      const origin = new URL(frame.src).origin;
+      let timer;
+      const receive = event => {
+        if (event.source !== frame.contentWindow || event.origin !== origin || event.data?.type !== 'keme-widget-ready') return;
+        frame.style.visibility='visible'; output.textContent=''; previewCleanup?.();
+      };
+      previewCleanup = () => { clearTimeout(timer); window.removeEventListener('message',receive); previewCleanup=undefined; };
+      window.addEventListener('message',receive);
+      frame.style.visibility='hidden'; frame.hidden=false;
+      output.textContent='Готовим помощника… Первый запуск может занять около минуты.';
+      button.textContent='Скрыть предпросмотр';
+      frame.contentWindow?.postMessage({type:'keme-widget-hello'},origin);
+      timer=setTimeout(()=>{ frame.hidden=true;output.textContent='Помощник пока недоступен. Попробуйте ещё раз.';button.textContent='Повторить предпросмотр';previewCleanup?.(); },120000);
     }
     if (button.dataset.disableChannel && !busy) {
       busy = true; button.disabled = true;
