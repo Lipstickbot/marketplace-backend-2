@@ -1,5 +1,4 @@
 import { all, request, BASE } from "./api.js";
-import { isAnalyticsAgent } from "./analytics-agent.js";
 import { apiKeyDays, canUseAgent, openPlanPicker } from "./subscriptions.js";
 import { targetPicker, setupConnectionWizard } from "./connection-wizard.js";
 import { agentExamples } from "./agent-examples.js";
@@ -69,17 +68,22 @@ function setupCredentials(box, revokeStatus, agent, selected) {
     selectedId = row.id;
     const key = issued?.id === row.id ? issued.key : null;
     const expiry = new Date(row.expires_at).toLocaleDateString();
-    box.innerHTML = `<h2>${key ? "Подключение создано" : "Параметры подключения"}</h2>
+    box.innerHTML = `<header class="agent-settings-heading">
+      <h2>${key ? "Подключение создано" : "Параметры подключения"}</h2>
+      <span class="agent-key-expiry">Действует до ${e(expiry)}</span>
+      </header>
       ${connections.length > 1 ? `<div class="integration-field"><label for="integration-selection">Подключение</label>
         <select id="integration-selection" ${revoking ? "disabled" : ""}>${connections.map((item) => `<option value="${e(item.id)}" ${item.id === row.id ? "selected" : ""}>${e(item.name)} · ${e(item.key_prefix)}…</option>`).join("")}</select>
       </div>` : ""}
-      <p class="muted">${key ? "Скопируйте ключ сейчас. Он действует до" : "Ключ действует до"} ${e(expiry)}.</p>
+      ${key ? '<p class="muted">Скопируйте ключ сейчас. Он показывается только при создании.</p>' : ""}
       ${key ? copyField("integration-key", "Секретный ключ", "", true)
         : `<p class="muted">Секретный ключ · ${e(row.key_prefix)}…</p>`}
       ${copyField("integration-base", "Адрес подключения", integrationBase(row.agent_slug))}
       ${copyField("integration-model", "Код помощника", `keme/${row.agent_slug}`)}
-      <details><summary>Пример запроса cURL</summary><pre class="work-code"></pre></details>
-      <div><button class="btn btn--secondary" type="button" data-revoke-integration="${e(row.id)}" ${revoking ? "disabled" : ""}>${revoking ? "Отзываем ключ…" : "Отозвать ключ"}</button></div>`;
+      <div class="agent-key-actions">
+        <details><summary>Пример запроса cURL</summary><pre class="work-code"></pre></details>
+        <button class="btn btn--secondary" type="button" data-revoke-integration="${e(row.id)}" ${revoking ? "disabled" : ""}>${revoking ? "Отзываем ключ…" : "Отозвать ключ"}</button>
+      </div>`;
     if (key) box.querySelector("#integration-key").value = key;
     box.querySelector("pre").textContent = integrationExample(row.agent_slug);
     void selected(row, key);
@@ -196,10 +200,9 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
     <header class="agent-setup-header">
       <div><span class="eyebrow">Настройки агента</span><h2 class="h2">${e(agent.name)}</h2>
       <p>${acceptedPurposes.length ? "Выберите канал, опишите задачу и добавьте нужные документы." : "Выберите канал, опишите задачу и укажите язык ответов."}</p></div>
-      <a class="btn btn--secondary" href="${e(agentLink(agent.slug, "run"))}" data-workspace-route>${isAnalyticsAgent(agent.slug) ? "Анализ CSV и TSV" : "Запустить агента"} →</a>
     </header>
     ${targetPicker()}
-    <div class="agent-task-card">
+    <div class="agent-task-card agent-settings-card">
     <h3 class="connection-task-heading">Задача агента</h3>
     <form class="work-form" id="integration-create">
       <div class="integration-fields">
@@ -226,9 +229,9 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
       </fieldset>` : ""}
     <button class="btn btn--primary integration-submit" type="submit" form="integration-create">Создать подключение</button>
     </div>
-    <section class="integration-credentials" id="integration-new" hidden></section>
+    <section class="integration-credentials agent-settings-card" id="integration-new" hidden></section>
     <p class="integration-status" id="integration-revoke-status" role="status"></p>
-    <section class="connection-setup" id="connection-setup" hidden></section>`;
+    <section class="connection-setup agent-settings-card" id="connection-setup" hidden></section>`;
 
   const form = host.querySelector("#integration-create");
   const upload = host.querySelector("#integration-upload");
