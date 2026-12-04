@@ -31,8 +31,9 @@ class Settings(BaseModel):
     paylink_live_shop_id: int | None = Field(default=None, gt=0)
     paylink_live_secret_key: SecretStr | None = None
     paylink_notification_base: str | None = None
+    connector_public_url: str = "https://keme-ai-platform.onrender.com"
 
-    @field_validator("supabase_url", "engine_url")
+    @field_validator("supabase_url", "engine_url", "connector_public_url")
     @classmethod
     def validate_url(cls, value: str) -> str:
         parsed = urlsplit(value)
@@ -109,4 +110,5 @@ class Settings(BaseModel):
             paylink_live_shop_id=values.get("PAYLINK_LIVE_SHOP_ID") or None,
             paylink_live_secret_key=values.get("PAYLINK_LIVE_SECRET_KEY") or None,
             paylink_notification_base=values.get("PAYLINK_NOTIFICATION_BASE") or None,
+            connector_public_url=values.get("CONNECTOR_PUBLIC_URL") or "https://keme-ai-platform.onrender.com",
         )

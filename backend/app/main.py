@@ -29,6 +29,9 @@ from .body_limit import BodySizeLimit
 from .integrations import router as integrations_router
 from .payments import router as payments_router
 from .subscription_routes import router as subscription_router
+from .mcp_bridge import router as mcp_router
+from .channels import router as channels_router
+from .widget import router as widget_router
 
 
 class AuthRateLimiter:
@@ -51,7 +54,8 @@ class AuthRateLimiter:
 def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTransport | None = None,
                engine_transport: httpx.AsyncBaseTransport | None = None,
                paylink_transport: httpx.AsyncBaseTransport | None = None,
-               architect_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
+               architect_transport: httpx.AsyncBaseTransport | None = None,
+               connector_transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
@@ -65,12 +69,15 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
                    httpx.AsyncClient(timeout=12, transport=paylink_transport, follow_redirects=False,
                                      trust_env=False) as paylink_http, \
                    httpx.AsyncClient(timeout=28, transport=architect_transport, follow_redirects=False,
-                                     trust_env=False) as architect_http:
+                                     trust_env=False) as architect_http, \
+                   httpx.AsyncClient(timeout=15, transport=connector_transport, follow_redirects=False,
+                                     trust_env=False) as connector_http:
             app.state.gateway = SupabaseGateway(settings, client)
             app.state.runtime_store = RuntimeStore(settings, runtime_http)
             app.state.engine_client = EngineClient(settings, engine_http)
             app.state.paylink_http = paylink_http
             app.state.architect_http = architect_http
+            app.state.connector_http = connector_http
             yield
 
     app = FastAPI(title="Marketplace Backend 2", version="0.7.0", lifespan=lifespan)
@@ -79,8 +86,12 @@ def create_app(settings: Settings | None = None, *, transport: httpx.AsyncBaseTr
     app.include_router(integrations_router)
     app.include_router(payments_router)
     app.include_router(subscription_router)
+    app.include_router(mcp_router)
+    app.include_router(channels_router)
+    app.include_router(widget_router)
     app.add_middleware(BodySizeLimit)
     app.state.auth_limiter = AuthRateLimiter(settings.auth_requests_per_minute)
+    app.state.channel_limiter = AuthRateLimiter(60)
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                       allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE"],
                       allow_headers=["Authorization", "Content-Type"], expose_headers=["X-Request-ID", "Retry-After"])

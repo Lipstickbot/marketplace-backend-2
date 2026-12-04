@@ -1,6 +1,7 @@
 import { all, request, BASE } from "./api.js";
 import { isAnalyticsAgent } from "./analytics-agent.js";
 import { apiKeyDays, canUseAgent, openPlanPicker } from "./subscriptions.js";
+import { targetPicker, setupConnectionWizard } from "./connection-wizard.js";
 
 const e = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export const integrationBase = (slug) => new URL(`${BASE}/agents/${encodeURIComponent(slug)}/v1`, location.origin).href;
@@ -48,7 +49,7 @@ export function renderConnectionHistory(grid, agents, connections, statusLabel) 
   grid.append(history);
 }
 
-function setupCredentials(box, revokeStatus, agent) {
+function setupCredentials(box, revokeStatus, agent, selected) {
   let connections = [];
   let selectedId;
   let issued;
@@ -61,6 +62,7 @@ function setupCredentials(box, revokeStatus, agent) {
     box.hidden = !row;
     if (!row) {
       box.replaceChildren();
+      void selected(null);
       return;
     }
     selectedId = row.id;
@@ -79,6 +81,7 @@ function setupCredentials(box, revokeStatus, agent) {
       <div><button class="btn btn--secondary" type="button" data-revoke-integration="${e(row.id)}" ${revoking ? "disabled" : ""}>${revoking ? "Отзываем ключ…" : "Отозвать ключ"}</button></div>`;
     if (key) box.querySelector("#integration-key").value = key;
     box.querySelector("pre").textContent = integrationExample(row.agent_slug);
+    void selected(row, key);
   }
 
   async function load() {
@@ -195,6 +198,8 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
     <p class="muted">${acceptedPurposes.length
       ? "Задайте инструкции для агента и при необходимости добавьте документы. Агент будет использовать их при каждом API-запросе."
       : "Задайте инструкции и язык ответов для своего приложения."}</p>
+    ${targetPicker()}
+    <h3 class="connection-task-heading">2. Настройте задачу агента</h3>
     <form class="work-form" id="integration-create">
       <div class="integration-fields">
         <label>Агент<input value="${e(agent.name)}" readonly></label>
@@ -219,45 +224,17 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
         </form>
         <div id="integration-documents-list"></div>
       </fieldset>` : ""}
-    <button class="btn btn--primary integration-submit" type="submit" form="integration-create">Создать API-подключение</button>
+    <button class="btn btn--primary integration-submit" type="submit" form="integration-create">Создать подключение</button>
     <section class="integration-credentials" id="integration-new" hidden></section>
     <p class="integration-status" id="integration-revoke-status" role="status"></p>
-    <details class="integration-guide">
-      <summary>Инструкция: от настройки до первого ответа</summary>
-      <div class="integration-guide-content">
-        <ol class="integration-steps">
-          <li><strong>Опишите задачу</strong><p>Дайте подключению понятное название. Укажите, чем агент помогает, каким тоном отвечает и какие правила соблюдает.</p></li>
-          <li><strong>Добавьте контекст</strong><p>Выберите язык и срок ключа. Если агент поддерживает документы, загрузите нужные файлы и отметьте их для этой задачи.</p></li>
-          <li><strong>Создайте подключение</strong><p>Нажмите «Создать API-подключение». Сохраните API key сразу: целиком он показывается один раз. Base URL и Model остаются в параметрах агента.</p></li>
-          <li><strong>Проверьте ответ</strong><p>Сначала задайте простой вопрос через «Запустить агента». Затем проверьте API по примеру cURL в параметрах подключения.</p></li>
-        </ol>
-        <div class="integration-channels">
-          <h3>Куда можно подключить агента</h3>
-          <details><summary>Приложение или LLM-клиент</summary>
-            <ol><li>Откройте настройки провайдера и выберите OpenAI-compatible / Custom OpenAI.</li><li>Скопируйте Base URL, Model и API key из параметров этого подключения в соответствующие поля.</li><li>Выключите streaming. Для своего сервера отправляйте текстовые сообщения на Base URL + <code>/chat/completions</code> с <code>stream: false</code>.</li><li>Текст ответа находится в <code>choices[0].message.content</code>.</li></ol>
-          </details>
-          <details><summary>Telegram</summary>
-            <p>Можно использовать агента как собеседника в вашем боте. Для этого нужен бот и сервер, который передаёт сообщения между Telegram и Keme AI.</p>
-            <ol><li>Создайте бота через @BotFather и сохраните его токен на сервере.</li><li>Настройте получение сообщений ботом через webhook или long polling.</li><li>На сервере передавайте текст пользователя в API выбранного агента, используя его Base URL, Model и API key.</li><li>Отправляйте ответ агента обратно в чат методом Telegram <code>sendMessage</code>.</li></ol>
-            <a class="link" href="https://core.telegram.org/bots/tutorial" target="_blank" rel="noopener noreferrer">Официальная инструкция Telegram ↗</a>
-          </details>
-          <details><summary>WhatsApp</summary>
-            <p>Для бизнес-сценария, например поддержки клиентов, используется официальная WhatsApp Business Platform / Cloud API и ваш сервер. Перед запуском проверьте требования Meta: доступ для универсальных ИИ-ассистентов ограничен.</p>
-            <ol><li>Настройте приложение Meta и бизнес-номер для WhatsApp API. Для начала можно использовать тестовое окружение Meta.</li><li>Подключите webhook на своём сервере для получения входящих сообщений.</li><li>Передавайте текст сообщения в API агента Keme AI.</li><li>Возвращайте ответ через WhatsApp API с учётом правил отправки сообщений Meta.</li></ol>
-            <a class="link" href="https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/" target="_blank" rel="noopener noreferrer">Официальная инструкция WhatsApp ↗</a>
-            <p><a class="link" href="https://www.whatsapp.com/legal/business-solution-terms/" target="_blank" rel="noopener noreferrer">Условия WhatsApp Business ↗</a></p>
-          </details>
-        </div>
-        <p class="integration-guide-note">Telegram и WhatsApp требуют отдельной настройки: кнопки автоматического подключения пока нет. API key Keme AI и токены ботов храните на сервере, а не в открытом коде сайта.</p>
-        <details><summary>Если не получается подключиться</summary><p>Ключ не принят — проверьте, не истёк ли он и не был ли отозван. Нет доступа — проверьте статус подключения и тариф. Нет ответа — сверьте Base URL и Model, выключите streaming и повторите простой текстовый запрос.</p></details>
-      </div>
-    </details>`;
+    <section class="connection-setup" id="connection-setup" hidden></section>`;
 
   const form = host.querySelector("#integration-create");
   const upload = host.querySelector("#integration-upload");
   const list = host.querySelector("#integration-documents-list");
   const box = host.querySelector("#integration-new");
-  const showCredentials = setupCredentials(box, host.querySelector("#integration-revoke-status"), agent);
+  const selectConnection = setupConnectionWizard(host, agent, tell, integrationBase);
+  const showCredentials = setupCredentials(box, host.querySelector("#integration-revoke-status"), agent, selectConnection);
   let working = false;
 
   function renderDocuments(selected = new FormData(form).getAll("file_ids")) {
@@ -317,8 +294,8 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
       } });
       if (!box.isConnected) return;
       showCredentials(result);
-      tell("API-подключение создано. Скопируйте ключ в настройки своего приложения.");
-      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      tell("Подключение создано. Завершите настройку выбранного канала ниже.");
+      host.querySelector('#connection-setup').scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
   upload?.addEventListener("submit", (event) => {

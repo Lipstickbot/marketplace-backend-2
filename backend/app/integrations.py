@@ -136,6 +136,11 @@ async def integration_context(request: Request, store: Store, authorization: Ann
     if not isinstance(rows, list) or len(rows) != 1:
         raise APIError(401, "invalid_api_key", "Ключ недействителен, отозван или истёк.")
     config = validated(Integration, rows[0])
+    return await context_for_config(config, store)
+
+
+async def context_for_config(config: Integration, store):
+    """Recheck owner, revocation and subscription for every channel execution."""
     if config.revoked_at or config.expires_at <= datetime.now(UTC):
         raise APIError(401, "invalid_api_key", "Ключ недействителен, отозван или истёк.")
     profile_rows = await store.request("GET", "/rest/v1/profiles", params={"id": f"eq.{config.user_id}", "limit": "1"})
