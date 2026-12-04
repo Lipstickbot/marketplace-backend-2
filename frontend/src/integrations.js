@@ -2,6 +2,7 @@ import { all, request, BASE } from "./api.js";
 import { isAnalyticsAgent } from "./analytics-agent.js";
 import { apiKeyDays, canUseAgent, openPlanPicker } from "./subscriptions.js";
 import { targetPicker, setupConnectionWizard } from "./connection-wizard.js";
+import { agentExamples } from "./agent-examples.js";
 
 const e = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 export const integrationBase = (slug) => new URL(`${BASE}/agents/${encodeURIComponent(slug)}/v1`, location.origin).href;
@@ -11,7 +12,7 @@ export function agentLink(slug, view) {
   return url.href;
 }
 export function integrationExample(slug, base = integrationBase(slug)) {
-  return `curl "${base}/chat/completions" \\\n  -H "Authorization: Bearer YOUR_KEME_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ model: "keme/" + slug, messages: [{role:"user",content:"Помоги выполнить мою задачу"}], stream:false })}'`;
+  return `curl "${base}/chat/completions" \\\n  -H "Authorization: Bearer YOUR_KEME_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ model: "keme/" + slug, messages: [{role:"user",content:agentExamples(slug)[0]}], stream:false })}'`;
 }
 
 function copyField(id, name, value = "", secret = false) {
@@ -192,22 +193,21 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
   document.title = `Настройка ${agent.name} — Keme AI`;
   const acceptedPurposes = agent.accepted_file_purposes;
   host.innerHTML = `
-    <div class="work-row">
-      <a class="link" href="${e(agentLink(agent.slug, "run"))}" data-workspace-route>${isAnalyticsAgent(agent.slug) ? "Запустить анализ CSV или TSV" : "Запустить агента"} →</a>
-    </div>
-    <p class="muted">${acceptedPurposes.length
-      ? "Задайте инструкции для агента и при необходимости добавьте документы. Агент будет использовать их при каждом API-запросе."
-      : "Задайте инструкции и язык ответов для своего приложения."}</p>
+    <header class="agent-setup-header">
+      <div><span class="eyebrow">Настройки агента</span><h2 class="h2">${e(agent.name)}</h2>
+      <p>${acceptedPurposes.length ? "Выберите канал, опишите задачу и добавьте нужные документы." : "Выберите канал, опишите задачу и укажите язык ответов."}</p></div>
+      <a class="btn btn--secondary" href="${e(agentLink(agent.slug, "run"))}" data-workspace-route>${isAnalyticsAgent(agent.slug) ? "Анализ CSV и TSV" : "Запустить агента"} →</a>
+    </header>
     ${targetPicker()}
-    <h3 class="connection-task-heading">2. Настройте задачу агента</h3>
+    <div class="agent-task-card">
+    <h3 class="connection-task-heading">Задача агента</h3>
     <form class="work-form" id="integration-create">
       <div class="integration-fields">
-        <label>Агент<input value="${e(agent.name)}" readonly></label>
         <label>Название задачи<input name="name" required maxlength="120" placeholder="Например, помощь клиентам магазина"></label>
+        <label>Язык ответов<select name="language"><option value="auto">Автоматически</option>${[["ru", "Русский"], ["kk", "Қазақша"], ["en", "English"]].filter(([code]) => agent.supported_languages.includes(code)).map(([code, label]) => `<option value="${code}">${label}</option>`).join("")}</select></label>
       </div>
       <label>Задача и правила для агента<textarea name="task" maxlength="2000" placeholder="Что агент должен делать и какие правила учитывать"></textarea></label>
       <div class="integration-fields">
-        <label>Язык ответов<select name="language"><option value="auto">Автоматически</option><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select></label>
         <label>Срок действия ключа<select name="expires_in_days">${[30, 90, 365].filter((days) => days <= apiKeyDays()).map((days) => `<option value="${days}">${days} дней</option>`).join("")}</select></label>
       </div>
     </form>
@@ -225,6 +225,7 @@ export function renderIntegrationScreen(root, agent, files, tell, updateFiles) {
         <div id="integration-documents-list"></div>
       </fieldset>` : ""}
     <button class="btn btn--primary integration-submit" type="submit" form="integration-create">Создать подключение</button>
+    </div>
     <section class="integration-credentials" id="integration-new" hidden></section>
     <p class="integration-status" id="integration-revoke-status" role="status"></p>
     <section class="connection-setup" id="connection-setup" hidden></section>`;

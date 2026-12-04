@@ -13,7 +13,7 @@ const targets = [
 ];
 
 export function targetPicker() {
-  return `<fieldset class="connection-targets"><legend>1. Куда подключить агента?</legend><div class="connection-target-grid">${targets.map(([id,name,description], index) => `<label class="connection-target"><input type="radio" name="connection_target" value="${id}" ${index === 0 ? 'checked' : ''}><span><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="connection-targets"><legend>Куда подключить агента?</legend><div class="connection-target-grid">${targets.map(([id,name,description], index) => `<label class="connection-target"><input type="radio" name="connection_target" value="${id}" ${index === 0 ? 'checked' : ''}><span><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</div></fieldset>`;
 }
 
 const consent = '<label class="channel-consent"><input name="publish" type="checkbox" required><span>Разрешаю агенту отвечать посетителям этого канала по выбранным инструкциям и документам. Использую только данные, которые можно показывать клиентам.</span></label>';
@@ -36,7 +36,7 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
     const config = channelConfigs.find(item => item.kind === selected && item.enabled);
     const base = integrationBase(integration.agent_slug);
     const mcp = base.replace(/\/v1$/, '/mcp');
-    panel.innerHTML = `<div class="channel-heading"><div><span class="channel-eyebrow">3. Завершите подключение</span><h2>${target[1]}</h2></div><span class="pill">${config ? 'Настройки сохранены' : 'Нужна настройка'}</span></div><div class="channel-body"></div><p class="channel-status" role="status"></p><div class="channel-result"></div>
+    panel.innerHTML = `<div class="channel-heading"><h2>${target[1]}</h2><span class="pill">${config ? 'Настройки сохранены' : 'Нужна настройка'}</span></div><div class="channel-body"></div><p class="channel-status" role="status"></p><div class="channel-result"></div>
       <details class="channel-probe"><summary>Попробовать помощника</summary><form class="work-form" data-channel-probe><label>Ваш вопрос<textarea name="message" maxlength="4000" required>${escape(agentExamples(integration.agent_slug)[0])}</textarea></label><div class="work-row">${agentExamples(integration.agent_slug).map((text,index)=>`<button type="button" class="btn btn--secondary" data-example="${index}">${index ? 'Другой пример' : 'Пример вопроса'}</button>`).join('')}</div><button class="btn btn--primary" type="submit">Спросить помощника</button></form><p class="channel-probe-answer" role="status" aria-atomic="true"></p></details>`;
     const body = panel.querySelector('.channel-body');
     if (selected === 'website') {
@@ -122,7 +122,8 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
         const text = reply.choices?.[0]?.message?.content;
         if (!text) throw new Error('Помощник вернул пустой ответ. Попробуйте задать вопрос иначе.');
         const label = reply.keme?.warnings?.includes('static_vacancy_example') ? 'Готовый пример вакансии' : 'Демонстрационный ответ';
-        answer.textContent = `${reply.keme?.mode === 'mock' ? `${label}\n\n` : ''}${text}${reply.keme?.audit_saved === false ? '\n\nОтвет получен, но запись истории пока не подтверждена.' : ''}`;
+        const showLabel = reply.keme?.mode === 'mock' && !reply.keme?.warnings?.includes('static_agent_example');
+        answer.textContent = `${showLabel ? `${label}\n\n` : ''}${text}${reply.keme?.audit_saved === false ? '\n\nОтвет получен, но запись истории пока не подтверждена.' : ''}`;
       } else {
         const body = {kind:selected, publish_to_visitors:fields.get('publish') === 'on'};
         if (selected === 'website') Object.assign(body,{origins:[fields.get('origin')], title:fields.get('title'), accent:fields.get('accent')});

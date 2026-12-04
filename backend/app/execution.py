@@ -13,7 +13,7 @@ from .business_analytics import ANALYTICS_SLUGS, SLUG as ANALYTICS_SLUG, run_loc
 from .engine_models import EngineRunMetadata, Execution, RunInput, RunRecord, RunResponse, StoredFile
 from .errors import APIError
 from .file_service import FileService
-from .hr_demo import complete_hr_demo
+from .hr_demo import prepare_demo_response
 from .marketplace import Business, Client, Limit, Offset, Token, catalog_agent, one, page, validated
 from .marketplace_models import ConnectRequest, Page, Purpose
 from .runtime_store import RuntimeStore
@@ -117,7 +117,7 @@ async def run_agent(slug: Annotated[str, Path(pattern=r"^[a-z][a-z0-9-]{0,79}$")
                     raise ValueError
             except (ValidationError, ValueError):
                 raise EngineError(502, "engine_invalid_response", source_status=200) from None
-            result = complete_hr_demo(result, body.message)
+            result = prepare_demo_response(result, body.message)
     except EngineError as error:
         failure = {"status": "engine_unreachable" if error.code in {"engine_timeout", "engine_unreachable"} else "error",
                    "engine_run_id": error.run_id, "http_status": error.source_status, "error_code": error.code[:120]}

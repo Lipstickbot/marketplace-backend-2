@@ -186,7 +186,7 @@ function renderBusinessRoute() {
       renderAgentRun(agent);
       return;
     }
-    workspaceTitle.textContent = "Подключить к своему приложению";
+    workspaceTitle.textContent = "Подключение агента";
     const owner = businessDataOwner;
     renderIntegrationScreen(root, agent, files, tell, (updated) => {
       if (businessDataOwner === owner) files = updated;

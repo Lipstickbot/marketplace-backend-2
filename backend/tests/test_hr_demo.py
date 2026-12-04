@@ -4,7 +4,7 @@ import pytest
 
 from backend.app.engine_models import Execution
 from backend.app.errors import APIError
-from backend.app.hr_demo import complete_hr_demo
+from backend.app.hr_demo import complete_hr_demo, prepare_demo_response
 
 
 def vacancy(**changes):
@@ -37,3 +37,22 @@ def test_empty_templates_for_other_roles_are_not_returned(message):
 def test_real_and_blocked_responses_are_preserved():
     for result in (vacancy(mode='gemini'), vacancy(status='blocked'), vacancy(agent='support')):
         assert complete_hr_demo(result, 'Напиши вакансию бухгалтера.') is result
+
+
+def test_marketing_example_replaces_empty_demo_only_for_the_preset_task():
+    result = vacancy(agent='marketing', response='Основной черновик\nЧто уточнить: [укажите данные]')
+    example = prepare_demo_response(result, 'Составь контент-план на неделю для небольшой кофейни в Алматы.')
+    assert 'Понедельник' in example.response and 'Воскресенье' in example.response
+    assert example.mode == 'mock' and 'static_agent_example' in example.warnings
+    with pytest.raises(APIError) as caught:
+        prepare_demo_response(result, 'Напиши пост для магазина одежды')
+    assert caught.value.code == 'marketing_generation_unavailable'
+
+
+def test_support_keeps_grounded_answer_and_explains_missing_knowledge_base():
+    grounded = vacancy(agent='support', response='⚠️ MOCK-РЕЖИМ: демонстрация.\n\nДоставка стоит 1200 тенге.')
+    assert prepare_demo_response(grounded, 'Сколько стоит доставка?').response == 'Доставка стоит 1200 тенге.'
+    missing = vacancy(agent='support', status='escalation_required')
+    result = prepare_demo_response(missing, 'Сколько стоит доставка?')
+    assert 'Добавьте актуальную базу знаний' in result.response
+    assert result.status == 'escalation_required'

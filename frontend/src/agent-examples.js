@@ -5,7 +5,6 @@ export function agentExamples(slug) {
   ];
   if (slug === 'marketing') return [
     'Составь контент-план на неделю для небольшой кофейни в Алматы.',
-    'Напиши пост для Instagram о новой кофейне.',
   ];
   if (slug === 'support') return [
     'Клиент спрашивает об условиях возврата товара. Какие данные нужно уточнить?',
@@ -13,6 +12,9 @@ export function agentExamples(slug) {
   ];
   if (['business-analytics','keme-business-analytics'].includes(slug)) return [
     'Какие столбцы нужны в CSV, чтобы рассчитать выручку, прибыль и маржу?',
+  ];
+  if (slug === 'architect-sa-mentor') return [
+    'Предложи три критерия приёмки для восстановления пароля по электронной почте.',
   ];
   return ['Помоги составить понятный план работы по моей задаче.'];
 }
