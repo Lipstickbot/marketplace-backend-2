@@ -41,7 +41,8 @@ form.addEventListener('submit', async event => {
     add('assistant', answer);
     history.push({role:'user',content:text},{role:'assistant',content:answer.slice(0,4000)});
     form.reset();
-    status.textContent = data.keme?.mode === 'mock' ? 'Демонстрационный ответ' : '';
+    status.textContent = data.keme?.warnings?.includes('static_vacancy_example') ? 'Готовый пример вакансии'
+      : data.keme?.mode === 'mock' ? 'Демонстрационный ответ' : '';
   } catch (error) { status.textContent = error.name === 'TimeoutError' ? 'Ответ занял слишком много времени. Попробуйте позже.' : error.message; }
   finally { form.querySelector('button').disabled = false; form.elements.message.focus(); }
 });

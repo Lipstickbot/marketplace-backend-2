@@ -530,7 +530,8 @@ root.addEventListener("submit", async (event) => {
       root.querySelector("#result-meta").textContent =
         `${status(result.execution.status)} · ${isAnalyticsAgent(value.slug)
           ? "Локальный анализ"
-          : `${result.execution.mode === "mock" ? "Демонстрационный ответ (mock)" : result.execution.mode} · ${result.execution.usage.total_tokens} токенов`}${result.audit_saved ? "" : " · Журнал ожидает сверки"}`;
+          : result.execution.warnings.includes("static_vacancy_example") ? "Готовый пример вакансии"
+          : `${result.execution.mode === "mock" ? "Демонстрационный ответ" : result.execution.mode} · ${result.execution.usage.total_tokens} токенов`}${result.audit_saved ? "" : " · Журнал ожидает сверки"}`;
       root.querySelector("#sources").innerHTML = result.execution.sources
         .map(
           (s) =>

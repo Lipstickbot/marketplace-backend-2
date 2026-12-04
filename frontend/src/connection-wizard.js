@@ -121,7 +121,8 @@ export function setupConnectionWizard(host, agent, tell, integrationBase) {
         if (integration?.id !== current || !answer.isConnected) return;
         const text = reply.choices?.[0]?.message?.content;
         if (!text) throw new Error('Помощник вернул пустой ответ. Попробуйте задать вопрос иначе.');
-        answer.textContent = `${reply.keme?.mode === 'mock' ? 'Демонстрационный ответ:\n\n' : ''}${text}${reply.keme?.audit_saved === false ? '\n\nОтвет получен, но запись истории пока не подтверждена.' : ''}`;
+        const label = reply.keme?.warnings?.includes('static_vacancy_example') ? 'Готовый пример вакансии' : 'Демонстрационный ответ';
+        answer.textContent = `${reply.keme?.mode === 'mock' ? `${label}\n\n` : ''}${text}${reply.keme?.audit_saved === false ? '\n\nОтвет получен, но запись истории пока не подтверждена.' : ''}`;
       } else {
         const body = {kind:selected, publish_to_visitors:fields.get('publish') === 'on'};
         if (selected === 'website') Object.assign(body,{origins:[fields.get('origin')], title:fields.get('title'), accent:fields.get('accent')});
